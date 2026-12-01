@@ -19,23 +19,23 @@ on:
 jobs:
   compliance-and-telemetry-gate:
     name: Verify RFC-5737 Sanitization, NIST 800-171 Dossier & Medallion Lakehouse
-    runs-on: ubuntu-latest
+    runs-on: [self-hosted, linux, omarchy]
 
     steps:
       - name: Checkout Repository
         uses: actions/checkout@v4
 
-      - name: Set up Python 3.11
-        uses: actions/setup-python@v5
-        with:
-          python-version: "3.11"
-          cache: "pip"
+      - name: Set up Python 3.11 Virtual Environment on Omarchy
+        run: |
+          export PATH="$HOME/.local/bin:$PATH"
+          uv venv --seed --clear --python 3.11 .venv
+          echo "$PWD/.venv/bin" >> "$GITHUB_PATH"
 
       - name: Bootstrap Dependencies & 90-Day Synthetic Telemetry
-        run: make bootstrap
+        run: PYTHON="$PWD/.venv/bin/python" make bootstrap
 
       - name: Execute Medallion Lakehouse Pipeline & Policy-as-Code Gates
-        run: make pipeline
+        run: PYTHON="$PWD/.venv/bin/python" make pipeline
 
       - name: Run Sanitization, Linter & Pytest Verification Audit
-        run: make audit
+        run: PYTHON="$PWD/.venv/bin/python" make audit

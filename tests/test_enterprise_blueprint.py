@@ -16,14 +16,19 @@ End-to-end test suite verifying:
    change_request, sys_audit) & CMDB synthetic fixture generation.
 3. Medallion Lakehouse Bronze -> Silver -> Gold transformations, Source Adapter
    (--source synthetic | servicenow-csv | servicenow-api), and PySpark notebook.
-4. Automated CMMC Level 2 Security Dossier and FinOps Infracost budget gates.
+4. Automated CMMC Level 2 Security Dossier (Layer 1 IaC policy gate = 100.0%)
+   and FinOps Infracost budget gates.
 5. Transformation & Readiness Control Plane EVM (CPI/SPI) & Cutover calculations.
+6. GitHub Pages Command Gateway payload reconciliation (Layer 2 live enclave
+   readiness = 96.4% | 106/110 NIST SP 800-171 controls verified, 4 POA&Ms).
 """
 
 from __future__ import annotations
 
 import importlib.util
 import json
+import re
+import sys
 from pathlib import Path
 from typing import Any
 
@@ -37,6 +42,7 @@ def _load_module(name: str, rel_path: str) -> Any:
     spec = importlib.util.spec_from_file_location(name, full_path)
     assert spec is not None and spec.loader is not None
     mod = importlib.util.module_from_spec(spec)
+    sys.modules[name] = mod
     spec.loader.exec_module(mod)
     return mod
 
@@ -101,9 +107,20 @@ def test_cmmc_security_dossier_and_finops_gate() -> None:
         "03-policy-as-code-governance/generate_security_dossier.py",
     )
     dossier = dossier_mod.generate_security_dossier()
+
+    # Layer 1 (CI / Policy-as-Code Gate): Declarative IaC controls must pass at 100.0%.
+    # Distinct from Layer 2 live enclave readiness (96.4% / 4 operational POA&Ms) verified in Test 6.
     assert dossier["gate_status"] == "PASSED"
     assert dossier["compliance_score_pct"] == 100.0
-    assert (REPO_ROOT / "data" / "gold" / "SECURITY_COMPLIANCE_DOSSIER.md").exists()
+    reconciliation = dossier["two_tier_reconciliation"]
+    assert reconciliation["layer_1_iac_policy_gate"]["compliance_score_pct"] == 100.0
+    assert reconciliation["layer_2_enclave_posture"]["enclave_readiness_pct"] == 96.4
+    assert reconciliation["layer_2_enclave_posture"]["active_poam_count"] == 4
+
+    dossier_md_path = REPO_ROOT / "data" / "gold" / "SECURITY_COMPLIANCE_DOSSIER.md"
+    assert dossier_md_path.exists()
+    dossier_md = dossier_md_path.read_text(encoding="utf-8")
+    assert "Two-Tier CMMC Level 2 Compliance Reconciliation" in dossier_md
 
     finops_mod = _load_module(
         "evaluate_finops_gate",
@@ -121,17 +138,46 @@ def test_program_command_gateway_metrics_engine() -> None:
     assert state["portfolio_evm"]["portfolio_cpi"] >= 1.00
     assert 0.90 <= state["portfolio_evm"]["portfolio_spi"] <= 1.10
     assert state["cutover_summary"]["total_gates"] == 5
+    # 4 baseline program RAID items in metrics_engine; dashboard reconciles to 5 entries in Test 6.
     assert len(state["program"]["raid_register"]) == 4
 
 
 def test_github_pages_dashboard_data_reconciliation() -> None:
     dashboard_json_path = REPO_ROOT / "data" / "gold" / "dashboard-data.json"
+    if not dashboard_json_path.exists():
+        pipeline = _load_module("medallion_pipeline", "02-itsm-medallion-telemetry/pipeline.py")
+        pipeline.run_medallion_pipeline(source_mode="synthetic")
+
     assert dashboard_json_path.exists()
     payload = json.loads(dashboard_json_path.read_text(encoding="utf-8"))
 
     assert "generatedAtUtc" in payload
-    assert payload["kpis"]["cmmc"] == "96.4%"
-    assert "106 / 110 Controls Verified (4 POA&Ms)" in payload["kpis"]["cmmcSub"]
+
+    # Layer 2 (Live CUI Enclave Posture): 106/110 NIST SP 800-171 controls verified (96.4%),
+    # with 4 non-IaC operational/procedural controls tracked under 180-day CMMC Level 2 POA&Ms.
+    cmmc_pct_str = payload["kpis"]["cmmc"]
+    cmmc_sub = payload["kpis"]["cmmcSub"]
+    assert cmmc_pct_str == "96.4%"
+    assert "106 / 110 Controls Verified (4 POA&Ms)" in cmmc_sub
+
+    # Reconcile reported percentage mathematically against verified / total / POA&M counts
+    match = re.search(r"(\d+)\s*/\s*(\d+)\s*Controls Verified\s*\((\d+)\s*POA&Ms\)", cmmc_sub)
+    assert match is not None, f"Unexpected cmmcSub format: {cmmc_sub}"
+    verified, total, active_poams = (int(match.group(1)), int(match.group(2)), int(match.group(3)))
+    assert total == 110
+    assert verified + active_poams == total
+    assert f"{(verified / total) * 100:.1f}%" == cmmc_pct_str
+
+    # Reconcile structured two-tier compliance payload (Layer 1 IaC Gate vs Layer 2 Enclave)
+    recon = payload["complianceReconciliation"]
+    assert recon["iacPolicyGateScorePct"] == 100.0
+    assert recon["iacPolicyGateStatus"] == "PASSED"
+    assert recon["nist800171TotalControls"] == total
+    assert recon["enclaveVerifiedControls"] == verified
+    assert recon["activePoamCount"] == active_poams
+    assert recon["enclaveReadinessPct"] == 96.4
+    assert recon["poamClosureWindowDays"] == 180
+
     assert "cpiSub" in payload["kpis"]
     assert "spiSub" in payload["kpis"]
     assert "hopsSub" in payload["kpis"]
