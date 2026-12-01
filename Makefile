@@ -18,10 +18,11 @@ bootstrap: ## Install dependencies and generate 90-day synthetic ServiceNow & CM
 	$(PYTHON) -m pip install --quiet -r requirements.txt
 	$(PYTHON) scripts/generate_synthetic_telemetry.py
 
-pipeline: ## Run Module 02 Medallion Lakehouse (--source $(SOURCE)) and Module 03 Security Dossier & FinOps gates
+pipeline: ## Run Module 02 Medallion Lakehouse (--source $(SOURCE)), Module 03 gates, and live telemetry snapshot export
 	$(PYTHON) 02-itsm-medallion-telemetry/pipeline.py --source $(SOURCE)
 	$(PYTHON) 03-policy-as-code-governance/generate_security_dossier.py
 	$(PYTHON) 03-policy-as-code-governance/evaluate_finops_gate.py
+	$(PYTHON) scripts/export_live_telemetry.py
 
 relay: ## Validate Module 05 Zero-Trust Workflow Orchestration Relay Compose manifest
 	docker compose -f 05-workflow-orchestration-relay/docker-compose.yml config --quiet
