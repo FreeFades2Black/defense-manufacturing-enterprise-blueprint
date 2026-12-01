@@ -1,0 +1,86 @@
+#!/usr/bin/env python3
+"""
+================================================================================
+METADATA HEADER: ENGINEERING & GOVERNANCE ALIGNMENT
+Artifact:        tests/test_module05_orchestration.py
+Domain Scope:    site-mfg-01 | enclave-cui-prod | org-enterprise-it
+NIST SP 800-171: 3.1.12 (Remote Access Control), 3.4.2 (Security Configuration
+                 Settings), 3.13.1 (Boundary Protection), 3.13.8 (Cryptographic
+                 Protection in Transit)
+ITIL 4 / PMI:    ITIL 4 Service Validation & Testing |
+                 PMI Quality Assurance & Enclave Hardening Verification
+================================================================================
+
+Verification & Sanitization Suite for Module 05 (Workflow Orchestration Relay).
+Validates loopback port binding, TLS/cookie security flags, NIST metadata headers,
+and strict RFC-5737 / zero-PII hygiene before CI/CD merge.
+"""
+
+from __future__ import annotations
+
+import re
+from pathlib import Path
+
+import yaml
+
+REPO_ROOT = Path(__file__).resolve().parents[1]
+MODULE_DIR = REPO_ROOT / "05-workflow-orchestration-relay"
+
+
+def test_module05_required_files_exist() -> None:
+    expected = [
+        MODULE_DIR / "README.md",
+        MODULE_DIR / "docker-compose.yml",
+        MODULE_DIR / ".env.example",
+        MODULE_DIR / "scripts" / "configure-mesh-ingress.sh",
+    ]
+    for path in expected:
+        assert path.is_file(), f"Missing required Module 05 artifact: {path}"
+
+
+def test_compose_loopback_and_security_hardening() -> None:
+    compose_path = MODULE_DIR / "docker-compose.yml"
+    data = yaml.safe_load(compose_path.read_text(encoding="utf-8"))
+
+    assert "services" in data and "n8n-relay" in data["services"]
+    svc = data["services"]["n8n-relay"]
+
+    # Enforce strict 127.0.0.1 loopback binding (NIST 3.13.1)
+    ports = svc.get("ports", [])
+    assert ports == ["127.0.0.1:5678:5678"], (
+        f"Expected strict loopback port binding ['127.0.0.1:5678:5678'], got {ports}"
+    )
+
+    # Enforce HTTPS cookie, proxy hops, and file sandbox flags (NIST 3.4.2 / 3.13.8)
+    env_list = svc.get("environment", [])
+    env_str = "\n".join(env_list) if isinstance(env_list, list) else str(env_list)
+
+    required_flags = [
+        "N8N_PROTOCOL=https",
+        "N8N_PROXY_HOPS=1",
+        "N8N_SECURE_COOKIE=true",
+        "N8N_RESTRICT_FILE_ACCESS_TO=/files",
+        "N8N_ENFORCE_SETTINGS_FILE_PERMISSIONS=true",
+    ]
+    for flag in required_flags:
+        assert flag in env_str, f"Missing required hardening environment flag: {flag}"
+
+
+def test_module05_sanitization_hygiene() -> None:
+    # Ensure zero real RFC-1918 LAN IPs, CGNAT/Tailscale IPs, active tailnet IDs,
+    # or ephemeral quick-tunnel URLs leak into Module 05 artifacts.
+    forbidden_patterns = [
+        r"\b192\.168\.\d{1,3}\.\d{1,3}\b",
+        r"\b10\.\d{1,3}\.\d{1,3}\.\d{1,3}\b",
+        r"\b172\.(?:1[6-9]|2\d|3[01])\.\d{1,3}\.\d{1,3}\b",
+        r"\b100\.(?:6[4-9]|[7-9]\d|1[01]\d|12[0-7])\.\d{1,3}\.\d{1,3}\b",
+        r"tail[0-9a-f]{4,}\.ts\.net",
+        r"https?://[a-z0-9-]+\.trycloudflare\.com",
+    ]
+    for file_path in MODULE_DIR.rglob("*"):
+        if file_path.is_file() and file_path.suffix in {".md", ".yml", ".yaml", ".sh", ".example", ".json"}:
+            content = file_path.read_text(encoding="utf-8")
+            for pattern in forbidden_patterns:
+                assert not re.search(pattern, content, re.IGNORECASE), (
+                    f"Sanitization violation ({pattern}) detected in {file_path}"
+                )

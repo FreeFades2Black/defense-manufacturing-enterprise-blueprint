@@ -38,3 +38,8 @@ derby.log
 .idea/
 .DS_Store
 Thumbs.db
+
+# Module 05 runtime state
+05-workflow-orchestration-relay/.env
+05-workflow-orchestration-relay/n8n_data/
+05-workflow-orchestration-relay/local_files/
