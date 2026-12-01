@@ -43,6 +43,8 @@ jobs:
           .venv/bin/python scripts/generate_synthetic_telemetry.py
           .venv/bin/python 02-itsm-medallion-telemetry/pipeline.py
           .venv/bin/python 03-policy-as-code-governance/generate_security_dossier.py
+          .venv/bin/python 03-policy-as-code-governance/evaluate_finops_gate.py
+          .venv/bin/python scripts/export_live_telemetry.py
 
       - name: Verify Sanitization Before Publishing
         run: .venv/bin/python scripts/verify_sanitization.py
@@ -54,6 +56,9 @@ jobs:
           cp docs/index.html _site/index.html
           if [ -f data/gold/dashboard-data.json ]; then
             cp data/gold/dashboard-data.json _site/data/dashboard-data.json
+          fi
+          if [ -f docs/data/live-telemetry.json ]; then
+            cp docs/data/live-telemetry.json _site/data/live-telemetry.json
           fi
 
       - name: Setup Pages

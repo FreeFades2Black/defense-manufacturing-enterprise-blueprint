@@ -18,7 +18,10 @@ and strict RFC-5737 / zero-PII hygiene before CI/CD merge.
 
 from __future__ import annotations
 
+import importlib.util
+import json
 import re
+import sys
 from pathlib import Path
 
 import yaml
@@ -84,3 +87,28 @@ def test_module05_sanitization_hygiene() -> None:
                 assert not re.search(pattern, content, re.IGNORECASE), (
                     f"Sanitization violation ({pattern}) detected in {file_path}"
                 )
+
+
+def test_live_telemetry_export_and_dual_view_pages() -> None:
+    exporter_path = REPO_ROOT / "scripts" / "export_live_telemetry.py"
+    spec = importlib.util.spec_from_file_location("export_live_telemetry", exporter_path)
+    assert spec is not None and spec.loader is not None
+    mod = importlib.util.module_from_spec(spec)
+    sys.modules["export_live_telemetry"] = mod
+    spec.loader.exec_module(mod)
+
+    payload = mod.export_live_telemetry()
+    out_path = REPO_ROOT / "docs" / "data" / "live-telemetry.json"
+    assert out_path.is_file()
+
+    disk_payload = json.loads(out_path.read_text(encoding="utf-8"))
+    assert disk_payload["enclave_boundary"] == "enclave-cui-prod"
+    assert "generated_at_utc" in disk_payload
+    process_ids = {p["process_id"] for p in payload["active_processes"]}
+    assert {"PROC-M02-MEDALLION", "PROC-M03-OPA-GATE", "PROC-M05-N8N-RELAY"} <= process_ids
+    assert len(disk_payload["recent_io_events"]) >= 3
+
+    index_html = (REPO_ROOT / "docs" / "index.html").read_text(encoding="utf-8")
+    assert "Executive Business Briefing (Presentation Mode)" in index_html
+    assert "Live Process &amp; Relay IO (Operations Mode)" in index_html
+    assert "./data/live-telemetry.json" in index_html

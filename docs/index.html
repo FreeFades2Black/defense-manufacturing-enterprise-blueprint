@@ -49,6 +49,116 @@
     }
     .badge.ok { border-color: var(--green); color: var(--green); background: rgba(16,185,129,0.12); }
 
+    /* Dual-View Mode Switcher */
+    .mode-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+      background: var(--panel-alt);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px 14px;
+      margin-bottom: 18px;
+    }
+    .mode-switch { display: flex; gap: 8px; flex-wrap: wrap; }
+    .mode-btn {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      color: var(--muted);
+      padding: 8px 16px;
+      border-radius: 6px;
+      cursor: pointer;
+      font-family: inherit;
+      font-size: 0.84rem;
+      font-weight: 700;
+      transition: all 0.15s ease;
+    }
+    .mode-btn:hover { color: var(--text); border-color: var(--accent); }
+    .mode-btn.active {
+      background: rgba(56, 189, 248, 0.18);
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+    .mode-btn.ops.active {
+      background: rgba(16, 185, 129, 0.16);
+      border-color: var(--green);
+      color: var(--green);
+    }
+    .mode-caption { color: var(--muted); font-size: 0.8rem; }
+    .view-section { display: none; }
+    .view-section.active { display: block; }
+
+    /* Operations Mode Controls & Process Matrix */
+    .ops-toolbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 14px 18px;
+      margin-bottom: 20px;
+    }
+    .ops-controls { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+    .ops-btn {
+      background: rgba(56, 189, 248, 0.12);
+      border: 1px solid var(--accent);
+      color: var(--accent);
+      padding: 6px 12px;
+      border-radius: 5px;
+      cursor: pointer;
+      font-family: inherit;
+      font-size: 0.8rem;
+      font-weight: 600;
+    }
+    .ops-btn:hover { background: rgba(56, 189, 248, 0.22); }
+    .ops-btn.secondary {
+      background: var(--panel-alt);
+      border-color: var(--border);
+      color: var(--muted);
+    }
+    .ops-btn.secondary.on {
+      border-color: var(--green);
+      color: var(--green);
+      background: rgba(16, 185, 129, 0.12);
+    }
+    .process-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(290px, 1fr));
+      gap: 16px;
+      margin-bottom: 24px;
+    }
+    .proc-card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .proc-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 10px;
+    }
+    .proc-meta {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      font-size: 0.8rem;
+      background: var(--panel-alt);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 10px;
+    }
+    .proc-meta span { color: var(--muted); display: block; font-size: 0.72rem; text-transform: uppercase; }
+
     /* Navigation Tabs */
     .tab-bar {
       display: flex;
@@ -188,9 +298,23 @@
     <span class="badge ok">SANITIZATION VERIFIED</span>
     <span class="badge">NIST SP 800-171 REV 2</span>
     <span class="badge">CMMC LEVEL 2 GATE</span>
-    <a class="badge" href="./data/dashboard-data.json" target="_blank" rel="noopener">RAW TELEMETRY JSON &#8599;</a>
+    <a class="badge" href="./data/dashboard-data.json" target="_blank" rel="noopener">EXECUTIVE JSON &#8599;</a>
+    <a class="badge" href="./data/live-telemetry.json" target="_blank" rel="noopener">LIVE TELEMETRY JSON &#8599;</a>
   </div>
 </header>
+
+<section class="mode-bar" aria-label="Dashboard View Mode">
+  <div class="mode-switch" role="tablist">
+    <button class="mode-btn active" id="mode-btn-executive" data-mode="executive">Executive Business Briefing (Presentation Mode)</button>
+    <button class="mode-btn ops" id="mode-btn-operations" data-mode="operations">Live Process &amp; Relay IO (Operations Mode)</button>
+  </div>
+  <div class="mode-caption" id="mode-caption">
+    Board &amp; IPT Presentation View — Earned Value, CMMC Readiness &amp; RAID Governance
+  </div>
+</section>
+
+<!-- VIEW 1: EXECUTIVE BUSINESS BRIEFING (PRESENTATION MODE) -->
+<div id="view-executive" class="view-section active">
 
 <nav class="tab-bar" role="tablist">
   <button class="tab-btn active" data-tab="overview">1. Executive &amp; ITSM Telemetry</button>
@@ -310,6 +434,55 @@
     </table>
   </section>
 </main>
+
+</div><!-- /#view-executive -->
+
+<!-- VIEW 2: LIVE PROCESS & RELAY IO (OPERATIONS MODE) -->
+<div id="view-operations" class="view-section">
+  <section class="ops-toolbar">
+    <div>
+      <h3>Closed-Loop Process &amp; Module 05 Relay Telemetry</h3>
+      <p style="color: var(--muted); font-size: 0.82rem; margin-top: 2px;">
+        Boundary: <code id="ops-boundary">enclave-cui-prod</code> |
+        Snapshot UTC: <code id="ops-generated-at">Pending...</code> |
+        Freshness: <strong id="ops-staleness" style="color: var(--green);">Checking...</strong>
+      </p>
+    </div>
+    <div class="ops-controls">
+      <button class="ops-btn secondary on" id="btn-autopoll" type="button">Auto-Poll (30s): ON</button>
+      <button class="ops-btn" id="btn-refresh-ops" type="button">Refresh Now</button>
+    </div>
+  </section>
+
+  <section>
+    <h3 style="margin-bottom: 12px;">Monitored Process Matrix (Modules 02, 03 &amp; 05)</h3>
+    <div class="process-grid" id="process-matrix"></div>
+  </section>
+
+  <section class="card">
+    <div class="toolbar">
+      <div>
+        <h3>Live IO Event Stream (Webhooks, <code>/files/inbox</code> Drops &amp; CI Gates)</h3>
+        <p style="color: var(--muted); font-size: 0.82rem; margin-top: 2px;">
+          Sanitized chronological event feed emitted by CI/CD compliance gates and Module 05 workflow runs.
+        </p>
+      </div>
+      <span class="badge ok" id="ops-event-count">0 Events</span>
+    </div>
+    <table>
+      <thead>
+        <tr>
+          <th>Timestamp (UTC)</th>
+          <th>Source</th>
+          <th>Target</th>
+          <th>Event Detail</th>
+          <th>Result</th>
+        </tr>
+      </thead>
+      <tbody id="io-event-table"></tbody>
+    </table>
+  </section>
+</div>
 
 <footer>
   Generated automatically via GitHub Actions CI from <code>defense-manufacturing-enterprise-blueprint</code> synthetic medallion telemetry.
@@ -438,8 +611,192 @@
     ]
   };
 
+  const defaultLiveTelemetry = {
+    generated_at_utc: "2026-12-01T17:35:00Z",
+    enclave_boundary: "enclave-cui-prod",
+    active_processes: [
+      {
+        process_id: "PROC-M02-MEDALLION",
+        name: "ITSM Medallion Lakehouse Ingestion",
+        module: "Module 02",
+        status: "HEALTHY",
+        last_heartbeat_utc: "2026-12-01T17:34:12Z",
+        throughput_records_min: 420,
+        sla_breach_queue_depth: 3,
+        metric_summary: "450 incidents / 28 orphan CIs indexed"
+      },
+      {
+        process_id: "PROC-M03-OPA-GATE",
+        name: "CMMC Level 2 Policy-as-Code Gate",
+        module: "Module 03",
+        status: "PASSING",
+        last_heartbeat_utc: "2026-12-01T17:30:05Z",
+        controls_verified: 106,
+        controls_total: 110,
+        iac_gate_score_pct: 100.0,
+        drift_findings: 0,
+        metric_summary: "IaC Gate 100.0% (PASSED) | Enclave 106/110"
+      },
+      {
+        process_id: "PROC-M05-N8N-RELAY",
+        name: "Zero-Trust Workflow Orchestration Relay",
+        module: "Module 05",
+        status: "ACTIVE",
+        last_heartbeat_utc: "2026-12-01T17:34:55Z",
+        webhooks_processed_24h: 48,
+        inbox_files_processed_24h: 19,
+        avg_dispatch_ms: 142,
+        metric_summary: "48 webhooks & 19 /files/inbox drops (142 ms avg)"
+      }
+    ],
+    recent_io_events: [
+      {
+        timestamp_utc: "2026-12-01T17:34:55Z",
+        source: "Module 05 (/webhook/enclave-ci-gate)",
+        target: "Module 04 Telemetry Feed",
+        event: "CI compliance gate summary archived to /files/ci-events",
+        result: "200 OK"
+      },
+      {
+        timestamp_utc: "2026-12-01T17:32:42Z",
+        source: "Module 05 (/files/inbox watcher)",
+        target: "/files/processed archive",
+        event: "Sanitized enclave dossier check parsed and archived",
+        result: "PROCESSED"
+      }
+    ]
+  };
+
   let activeSeverity = "ALL";
   let raidItems = [];
+  let autoPollEnabled = true;
+  let pollTimerId = null;
+
+  function statusPillClass(status) {
+    const s = String(status || "").toUpperCase();
+    if (["HEALTHY", "PASSING", "PASSED", "ACTIVE", "200 OK", "PROCESSED", "DISPATCHED"].includes(s)) return "pass";
+    if (["DEGRADED", "WARN", "PENDING"].includes(s)) return "warn";
+    return "high";
+  }
+
+  function formatUtcAge(isoString) {
+    const parsed = Date.parse(isoString);
+    if (Number.isNaN(parsed)) return "Snapshot verified";
+    const diffSec = Math.max(0, Math.floor((Date.now() - parsed) / 1000));
+    if (diffSec < 60) return `${diffSec}s ago`;
+    if (diffSec < 3600) return `${Math.floor(diffSec / 60)}m ${diffSec % 60}s ago`;
+    if (diffSec < 86400) return `${Math.floor(diffSec / 3600)}h ${Math.floor((diffSec % 3600) / 60)}m ago`;
+    return `${Math.floor(diffSec / 86400)}d ago`;
+  }
+
+  function renderLiveTelemetry(telemetry) {
+    document.getElementById("ops-boundary").textContent = telemetry.enclave_boundary || "enclave-cui-prod";
+    document.getElementById("ops-generated-at").textContent = telemetry.generated_at_utc || "N/A";
+    document.getElementById("ops-staleness").textContent = formatUtcAge(telemetry.generated_at_utc);
+
+    const procs = Array.isArray(telemetry.active_processes) ? telemetry.active_processes : [];
+    document.getElementById("process-matrix").innerHTML = procs.map(proc => {
+      const kpiA = proc.throughput_records_min !== undefined
+        ? `<div><span>Throughput</span><strong>${proc.throughput_records_min} rec/min</strong></div>`
+        : proc.controls_verified !== undefined
+          ? `<div><span>Controls Verified</span><strong>${proc.controls_verified} / ${proc.controls_total || 110}</strong></div>`
+          : `<div><span>Webhooks (24h)</span><strong>${proc.webhooks_processed_24h ?? 0}</strong></div>`;
+      const kpiB = proc.sla_breach_queue_depth !== undefined
+        ? `<div><span>SLA Breach Queue</span><strong>${proc.sla_breach_queue_depth}</strong></div>`
+        : proc.drift_findings !== undefined
+          ? `<div><span>Drift Findings</span><strong>${proc.drift_findings}</strong></div>`
+          : `<div><span>Avg Dispatch</span><strong>${proc.avg_dispatch_ms ?? 0} ms</strong></div>`;
+
+      return `
+        <div class="proc-card">
+          <div class="proc-head">
+            <div>
+              <div style="font-size: 0.72rem; color: var(--muted);">${proc.process_id}</div>
+              <div style="font-weight: 700; font-size: 0.96rem; margin-top: 2px;">${proc.name}</div>
+            </div>
+            <span class="pill ${statusPillClass(proc.status)}">${proc.status}</span>
+          </div>
+          <div class="proc-meta">
+            ${kpiA}
+            ${kpiB}
+            <div><span>Last Heartbeat</span><strong>${formatUtcAge(proc.last_heartbeat_utc)}</strong></div>
+            <div><span>UTC Stamp</span><strong>${(proc.last_heartbeat_utc || "").slice(11, 19) || "N/A"}Z</strong></div>
+          </div>
+          <div style="font-size: 0.8rem; color: var(--muted);">${proc.metric_summary || ""}</div>
+        </div>
+      `;
+    }).join("");
+
+    const events = Array.isArray(telemetry.recent_io_events) ? telemetry.recent_io_events : [];
+    document.getElementById("ops-event-count").textContent = `${events.length} Events`;
+    document.getElementById("io-event-table").innerHTML = events.map(ev => `
+      <tr>
+        <td><code>${ev.timestamp_utc}</code></td>
+        <td><code>${ev.source}</code></td>
+        <td><code>${ev.target}</code></td>
+        <td>${ev.event}</td>
+        <td><span class="pill ${statusPillClass(ev.result)}">${ev.result}</span></td>
+      </tr>
+    `).join("");
+  }
+
+  async function refreshLiveTelemetry() {
+    let payload = defaultLiveTelemetry;
+    try {
+      const res = await fetch(`./data/live-telemetry.json?t=${Date.now()}`, { cache: "no-store" });
+      if (res.ok) {
+        payload = await res.json();
+      }
+    } catch (_) { /* Fallback to embedded sanitized telemetry when opened via file:// */ }
+    renderLiveTelemetry(payload);
+  }
+
+  function setupModeSwitch() {
+    const modeButtons = document.querySelectorAll(".mode-btn");
+    const execView = document.getElementById("view-executive");
+    const opsView = document.getElementById("view-operations");
+    const caption = document.getElementById("mode-caption");
+
+    modeButtons.forEach(btn => {
+      btn.addEventListener("click", () => {
+        modeButtons.forEach(b => b.classList.remove("active"));
+        btn.classList.add("active");
+        const isOps = btn.dataset.mode === "operations";
+        execView.classList.toggle("active", !isOps);
+        opsView.classList.toggle("active", isOps);
+        caption.textContent = isOps
+          ? "Live Operations Console — Real-Time Process Heartbeats, Webhook IO & Relay Telemetry"
+          : "Board & IPT Presentation View — Earned Value, CMMC Readiness & RAID Governance";
+        if (isOps) {
+          refreshLiveTelemetry();
+        }
+      });
+    });
+
+    document.getElementById("btn-refresh-ops").addEventListener("click", refreshLiveTelemetry);
+
+    const pollBtn = document.getElementById("btn-autopoll");
+    const syncPolling = () => {
+      if (pollTimerId) {
+        clearInterval(pollTimerId);
+        pollTimerId = null;
+      }
+      pollBtn.textContent = `Auto-Poll (30s): ${autoPollEnabled ? "ON" : "OFF"}`;
+      pollBtn.classList.toggle("on", autoPollEnabled);
+      if (autoPollEnabled) {
+        pollTimerId = setInterval(() => {
+          if (opsView.classList.contains("active")) {
+            refreshLiveTelemetry();
+          }
+        }, 30000);
+      }
+    };
+    pollBtn.addEventListener("click", () => {
+      autoPollEnabled = !autoPollEnabled;
+      syncPolling();
+    });
+    syncPolling();
+  }
 
   function setupTabs() {
     const buttons = document.querySelectorAll(".tab-btn");
@@ -495,8 +852,10 @@
   }
 
   async function initDashboard() {
+    setupModeSwitch();
     setupTabs();
     setupRaidFilters();
+    refreshLiveTelemetry();
 
     let data = defaultPayload;
     try {
