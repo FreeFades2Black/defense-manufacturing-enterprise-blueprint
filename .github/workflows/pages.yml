@@ -27,31 +27,32 @@ jobs:
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
-    runs-on: ubuntu-latest
+    runs-on: [self-hosted, linux, omarchy]
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Set up Python
-        uses: actions/setup-python@v5
-        with:
-          python-version: "3.11"
-          cache: "pip"
+      - name: Set up Python 3.11 Virtual Environment on Omarchy
+        run: |
+          export PATH="$HOME/.local/bin:$PATH"
+          uv venv --seed --clear --python 3.11 .venv
+          echo "$PWD/.venv/bin" >> "$GITHUB_PATH"
 
       - name: Install dependencies
-        run: pip install -r requirements.txt
+        run: .venv/bin/python -m pip install --quiet -r requirements.txt
 
       - name: Run Synthetic Telemetry & Medallion Pipeline
         run: |
-          python3 scripts/generate_synthetic_telemetry.py
-          python3 02-itsm-medallion-telemetry/pipeline.py
-          python3 03-policy-as-code-governance/generate_security_dossier.py
+          .venv/bin/python scripts/generate_synthetic_telemetry.py
+          .venv/bin/python 02-itsm-medallion-telemetry/pipeline.py
+          .venv/bin/python 03-policy-as-code-governance/generate_security_dossier.py
 
       - name: Verify Sanitization Before Publishing
-        run: python3 scripts/verify_sanitization.py
+        run: .venv/bin/python scripts/verify_sanitization.py
 
       - name: Stage Static Site Artifact
         run: |
+          rm -rf _site
           mkdir -p _site/data
           cp docs/index.html _site/index.html
           if [ -f data/gold/dashboard-data.json ]; then
