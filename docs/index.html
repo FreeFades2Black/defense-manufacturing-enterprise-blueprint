@@ -674,7 +674,7 @@
 
   function statusPillClass(status) {
     const s = String(status || "").toUpperCase();
-    if (["HEALTHY", "PASSING", "PASSED", "ACTIVE", "200 OK", "PROCESSED", "DISPATCHED"].includes(s)) return "pass";
+    if (["HEALTHY", "PASSING", "PASSED", "ACTIVE", "200 OK", "201 CREATED", "PROCESSED", "DISPATCHED"].includes(s)) return "pass";
     if (["DEGRADED", "WARN", "PENDING"].includes(s)) return "warn";
     return "high";
   }

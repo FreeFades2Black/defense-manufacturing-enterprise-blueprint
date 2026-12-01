@@ -1,0 +1,108 @@
+{
+  "name": "Enclave /files/inbox Dossier & Pareto Processor",
+  "nodes": [
+    {
+      "parameters": {
+        "triggerOn": "folder",
+        "path": "/files/inbox",
+        "events": ["add"],
+        "options": {
+          "awaitWriteFinish": true
+        }
+      },
+      "id": "trigger-enclave-inbox",
+      "name": "Watch /files/inbox",
+      "type": "n8n-nodes-base.localFileTrigger",
+      "typeVersion": 1,
+      "position": [240, 300]
+    },
+    {
+      "parameters": {
+        "operation": "read",
+        "fileSelector": "={{ $json.path }}",
+        "options": {}
+      },
+      "id": "read-inbox-artifact",
+      "name": "Read Dropped Artifact",
+      "type": "n8n-nodes-base.readWriteFile",
+      "typeVersion": 1,
+      "position": [460, 300]
+    },
+    {
+      "parameters": {
+        "operation": "fromJson",
+        "options": {}
+      },
+      "id": "parse-inbox-json",
+      "name": "Parse JSON Artifact",
+      "type": "n8n-nodes-base.extractFromFile",
+      "typeVersion": 1,
+      "position": [680, 300]
+    },
+    {
+      "parameters": {
+        "jsCode": "const record = $input.first().json;\nreturn [{\n  json: {\n    enclave_boundary: 'enclave-cui-prod',\n    site_id: 'site-mfg-01',\n    source_ip: '198.51.100.14',\n    gateway_target: '04-program-command-gateway',\n    processed_at_utc: new Date().toISOString(),\n    payload: record\n  }\n}];"
+      },
+      "id": "normalize-gateway-payload",
+      "name": "Normalize Command Gateway Payload",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [900, 300]
+    },
+    {
+      "parameters": {
+        "operation": "toJson",
+        "options": {
+          "fileName": "processed-artifact.json"
+        }
+      },
+      "id": "serialize-processed-json",
+      "name": "Serialize Processed JSON",
+      "type": "n8n-nodes-base.convertToFile",
+      "typeVersion": 1.1,
+      "position": [1120, 300]
+    },
+    {
+      "parameters": {
+        "operation": "write",
+        "fileName": "=/files/processed/{{ $('Watch /files/inbox').item.json.path.split('/').pop() }}",
+        "options": {}
+      },
+      "id": "write-processed-archive",
+      "name": "Write to /files/processed",
+      "type": "n8n-nodes-base.readWriteFile",
+      "typeVersion": 1,
+      "position": [1340, 300]
+    }
+  ],
+  "connections": {
+    "Watch /files/inbox": {
+      "main": [
+        [{ "node": "Read Dropped Artifact", "type": "main", "index": 0 }]
+      ]
+    },
+    "Read Dropped Artifact": {
+      "main": [
+        [{ "node": "Parse JSON Artifact", "type": "main", "index": 0 }]
+      ]
+    },
+    "Parse JSON Artifact": {
+      "main": [
+        [{ "node": "Normalize Command Gateway Payload", "type": "main", "index": 0 }]
+      ]
+    },
+    "Normalize Command Gateway Payload": {
+      "main": [
+        [{ "node": "Serialize Processed JSON", "type": "main", "index": 0 }]
+      ]
+    },
+    "Serialize Processed JSON": {
+      "main": [
+        [{ "node": "Write to /files/processed", "type": "main", "index": 0 }]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  }
+}

@@ -1,15 +1,20 @@
 {
-  "generated_at_utc": "2026-12-01T17:41:23Z",
+  "generated_at_utc": "2026-12-01T17:54:18Z",
   "enclave_boundary": "enclave-cui-prod",
-  "site_id": "site-mfg-01",
+  "site_identifier": "site-mfg-01",
   "domain_fqdn": "example-mfg.local",
+  "ci_run_metadata": {
+    "run_id": "local-baseline",
+    "commit_sha": "0000000",
+    "gate_status": "PASSING"
+  },
   "active_processes": [
     {
       "process_id": "PROC-M02-MEDALLION",
       "name": "ITSM Medallion Lakehouse Ingestion",
       "module": "Module 02",
       "status": "HEALTHY",
-      "last_heartbeat_utc": "2026-12-01T17:40:35Z",
+      "last_heartbeat_utc": "2026-12-01T17:53:36Z",
       "throughput_records_min": 420,
       "sla_breach_queue_depth": 3,
       "metric_summary": "450 incidents / 28 orphan CIs indexed"
@@ -19,19 +24,19 @@
       "name": "CMMC Level 2 Policy-as-Code Gate",
       "module": "Module 03",
       "status": "PASSING",
-      "last_heartbeat_utc": "2026-12-01T17:36:28Z",
+      "last_heartbeat_utc": "2026-12-01T17:51:03Z",
       "controls_verified": 106,
       "controls_total": 110,
       "iac_gate_score_pct": 100.0,
       "drift_findings": 0,
-      "metric_summary": "IaC Gate 100.0% (PASSED) | Enclave 106/110"
+      "metric_summary": "IaC Gate 100.0% (PASSING) | Enclave 106/110"
     },
     {
       "process_id": "PROC-M05-N8N-RELAY",
       "name": "Zero-Trust Workflow Orchestration Relay",
       "module": "Module 05",
       "status": "ACTIVE",
-      "last_heartbeat_utc": "2026-12-01T17:41:18Z",
+      "last_heartbeat_utc": "2026-12-01T17:54:18Z",
       "webhooks_processed_24h": 48,
       "inbox_files_processed_24h": 19,
       "avg_dispatch_ms": 142,
@@ -40,32 +45,25 @@
   ],
   "recent_io_events": [
     {
-      "timestamp_utc": "2026-12-01T17:41:18Z",
+      "timestamp_utc": "2026-12-01T17:54:18Z",
       "source": "Module 05 (/webhook/enclave-ci-gate)",
-      "target": "Module 04 Telemetry Feed",
-      "event": "CI compliance gate summary archived to /files/ci-events",
+      "target": "Module 04 Command Gateway",
+      "event": "CI gate verification (0000000, run local-baseline) archived to /files/ci-events",
       "result": "200 OK"
     },
     {
-      "timestamp_utc": "2026-12-01T17:39:05Z",
+      "timestamp_utc": "2026-12-01T17:53:36Z",
       "source": "Module 05 (/files/inbox watcher)",
-      "target": "/files/processed archive",
-      "event": "Sanitized enclave dossier check parsed and archived",
-      "result": "PROCESSED"
+      "target": "ServiceNow Table API (sc_task)",
+      "event": "Gold Pareto SLA breach batch normalized for site-mfg-01 (198.51.100.14, 28 orphan CIs)",
+      "result": "201 Created"
     },
     {
-      "timestamp_utc": "2026-12-01T17:37:13Z",
-      "source": "Module 02 (Gold Pareto SLA Alert)",
-      "target": "ServiceNow ITSM (sc_task)",
-      "event": "Queued MID Server CMDB correlation task (28 orphan CIs in site-mfg-01)",
-      "result": "DISPATCHED"
-    },
-    {
-      "timestamp_utc": "2026-12-01T17:36:28Z",
+      "timestamp_utc": "2026-12-01T17:51:03Z",
       "source": "Module 03 (OPA & FinOps Gate)",
       "target": "data/gold/SECURITY_COMPLIANCE_DOSSIER.md",
-      "event": "Two-tier CMMC dossier & FinOps gate (PASSED) verified",
-      "result": "PASSED"
+      "event": "Two-tier CMMC dossier verified (IaC 100.0%, Enclave 106/110)",
+      "result": "PASSING"
     }
   ]
 }
