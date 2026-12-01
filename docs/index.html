@@ -159,6 +159,50 @@
     }
     .proc-meta span { color: var(--muted); display: block; font-size: 0.72rem; text-transform: uppercase; }
 
+    .view-summary-banner {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 1rem;
+      margin-bottom: 1.25rem;
+      padding: 0.95rem 1.2rem;
+      background: rgba(15, 23, 42, 0.88);
+      border: 1px solid rgba(56, 189, 248, 0.28);
+      border-left: 4px solid #38bdf8;
+      border-radius: 8px;
+    }
+    .view-summary-copy {
+      flex: 1 1 540px;
+    }
+    .view-summary-eyebrow {
+      font-size: 0.72rem;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: #38bdf8;
+      margin-bottom: 0.25rem;
+    }
+    .view-summary-text {
+      margin: 0;
+      font-size: 0.92rem;
+      line-height: 1.5;
+      color: #e2e8f0;
+    }
+    .view-summary-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4rem;
+      padding: 0.35rem 0.75rem;
+      font-size: 0.76rem;
+      font-weight: 600;
+      color: #bae6fd;
+      background: rgba(2, 132, 199, 0.18);
+      border: 1px solid rgba(56, 189, 248, 0.35);
+      border-radius: 999px;
+      white-space: nowrap;
+    }
+
     /* Navigation Tabs */
     .tab-bar {
       display: flex;
@@ -324,6 +368,16 @@
 
 <!-- TAB 1: EXECUTIVE & ITSM TELEMETRY -->
 <main id="tab-overview" class="tab-panel active">
+  <div class="view-summary-banner" data-summary-view="executive-overview">
+    <div class="view-summary-copy">
+      <div class="view-summary-eyebrow">What You Are Looking At &bull; Executive Program &amp; Earned Value</div>
+      <p class="view-summary-text">
+        Consolidated Cost Performance Index (CPI) and Schedule Performance Index (SPI) telemetry paired with ERP (IFS Cloud) and PLM (Aras Innovator) cutover milestones across <strong>site-mfg-01</strong>. Built for Integrated Product Team (IPT) leadership reviews to isolate schedule variance and verify gate readiness prior to production cutover.
+      </p>
+    </div>
+    <span class="view-summary-badge">Module 04 &bull; Executive Briefing</span>
+  </div>
+
   <section class="kpi-grid">
     <div class="card">
       <div class="kpi-label">Cost Performance Index (CPI)</div>
@@ -346,6 +400,16 @@
       <div class="kpi-sub warn" id="kpi-hops-sub">Top 2 Categories Drive Majority of Breaches</div>
     </div>
   </section>
+
+  <div class="view-summary-banner" data-summary-view="executive-itsm">
+    <div class="view-summary-copy">
+      <div class="view-summary-eyebrow">What You Are Looking At &bull; ITSM Medallion &amp; Pareto Bottlenecks</div>
+      <p class="view-summary-text">
+        Bronze/Silver/Gold Medallion lakehouse analytics derived from 90-day ServiceNow queue telemetry (<code>incident</code>, <code>sc_req_item</code>, <code>change_request</code>, <code>sys_audit</code>). Pinpoints the top 20% of assignment groups and multi-hop ticket handoffs driving 80% of SLA breaches across <strong>org-enterprise-it</strong> and <strong>site-mfg-01</strong>.
+      </p>
+    </div>
+    <span class="view-summary-badge">Module 02 &bull; Medallion Telemetry</span>
+  </div>
 
   <section class="chart-grid">
     <div class="card">
@@ -377,6 +441,16 @@
 
 <!-- TAB 2: ENCLAVE INFRASTRUCTURE READINESS -->
 <main id="tab-enclave" class="tab-panel">
+  <div class="view-summary-banner" data-summary-view="executive-readiness">
+    <div class="view-summary-copy">
+      <div class="view-summary-eyebrow">What You Are Looking At &bull; CMMC Level 2 Enclave Readiness &amp; Governance</div>
+      <p class="view-summary-text">
+        Continuous NIST SP 800-171 Rev 2 and CMMC Level 2 control posture across <strong>enclave-cui-prod</strong> (<code>198.51.100.0/24</code>), unifying OPA/Rego Policy-as-Code verification, PowerShell DSC hardening baselines, FinOps budget guardrails, and active RAID / POA&amp;M risk tracking.
+      </p>
+    </div>
+    <span class="view-summary-badge">Modules 01 &amp; 03 &bull; Policy-as-Code</span>
+  </div>
+
   <section class="chart-grid">
     <div class="card">
       <h3>Module 01: Enclave Readiness Radar (<code>enclave-cui-prod</code> vs. Target)</h3>
@@ -398,6 +472,16 @@
 
 <!-- TAB 3: RAID RISK & POA&M REGISTER -->
 <main id="tab-raid" class="tab-panel">
+  <div class="view-summary-banner" data-summary-view="executive-raid">
+    <div class="view-summary-copy">
+      <div class="view-summary-eyebrow">What You Are Looking At &bull; Integrated RAID Risk &amp; POA&amp;M Register</div>
+      <p class="view-summary-text">
+        Searchable governance ledger consolidating program Risks, Assumptions, Issues, and Dependencies alongside active 180-day NIST SP 800-171 Rev 2 POA&amp;M remediation milestones across <strong>site-mfg-01</strong> and <strong>enclave-cui-prod</strong>.
+      </p>
+    </div>
+    <span class="view-summary-badge">Modules 03 &amp; 04 &bull; Governance Ledger</span>
+  </div>
+
   <section class="card">
     <div class="toolbar">
       <div>
@@ -439,6 +523,16 @@
 
 <!-- VIEW 2: LIVE PROCESS & RELAY IO (OPERATIONS MODE) -->
 <div id="view-operations" class="view-section">
+  <div class="view-summary-banner" data-summary-view="operations-live-io">
+    <div class="view-summary-copy">
+      <div class="view-summary-eyebrow">What You Are Looking At &bull; Live Process Heartbeats &amp; Relay IO Stream</div>
+      <p class="view-summary-text">
+        Real-time operational telemetry (<code>docs/data/live-telemetry.json</code>) emitted by CI/CD compliance gates and the Module 05 Zero-Trust Workflow Orchestration Relay (<code>127.0.0.1:5678</code> behind encrypted mesh TLS ingress). Monitors active process heartbeats, webhook ingestion, <code>/files/inbox</code> processing, and ServiceNow <code>sc_task</code> dispatches across <strong>enclave-cui-prod</strong>.
+      </p>
+    </div>
+    <span class="view-summary-badge" id="ops-banner-build-meta">Live Snapshot &bull; enclave-cui-prod</span>
+  </div>
+
   <section class="ops-toolbar">
     <div>
       <h3>Closed-Loop Process &amp; Module 05 Relay Telemetry</h3>
@@ -614,6 +708,11 @@
   const defaultLiveTelemetry = {
     generated_at_utc: "2026-12-01T17:35:00Z",
     enclave_boundary: "enclave-cui-prod",
+    ci_run_metadata: {
+      run_id: "local-baseline",
+      commit_sha: "0000000",
+      gate_status: "PASSING"
+    },
     active_processes: [
       {
         process_id: "PROC-M02-MEDALLION",
@@ -693,6 +792,10 @@
     document.getElementById("ops-boundary").textContent = telemetry.enclave_boundary || "enclave-cui-prod";
     document.getElementById("ops-generated-at").textContent = telemetry.generated_at_utc || "N/A";
     document.getElementById("ops-staleness").textContent = formatUtcAge(telemetry.generated_at_utc);
+    const bannerMeta = document.getElementById("ops-banner-build-meta");
+    if (bannerMeta && telemetry.ci_run_metadata) {
+      bannerMeta.textContent = `Build ${telemetry.ci_run_metadata.commit_sha} • Run ${telemetry.ci_run_metadata.run_id} • ${telemetry.enclave_boundary || "enclave-cui-prod"}`;
+    }
 
     const procs = Array.isArray(telemetry.active_processes) ? telemetry.active_processes : [];
     document.getElementById("process-matrix").innerHTML = procs.map(proc => {
