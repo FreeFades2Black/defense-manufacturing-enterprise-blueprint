@@ -171,6 +171,7 @@ Rather than being deployed directly into a production enclave, these modules ser
 | [`02-itsm-medallion-telemetry/`](02-itsm-medallion-telemetry/) | **ITSM Queue & Bottleneck Lakehouse** | PySpark + Delta Lake (with local analytical engine execution, pluggable Source Adapter, & Jupyter/Databricks notebook) Bronze/Silver/Gold ingestion pipeline using synthetic ServiceNow ticket schemas (`incident`, `sc_req_item`, `sc_task`, `change_request`, `sys_audit`) to detect multi-hop ticket reassignments, SLA breach risks, and CMDB orphan rates. |
 | [`03-policy-as-code-governance/`](03-policy-as-code-governance/) | **Continuous Compliance & FinOps Gate** | OPA/Rego zero-trust policy checks paired with automated Markdown/JSON Security Dossier generation and Infracost PR diffs to enforce budget guardrails and audit readiness in CI/CD. |
 | [`04-program-command-gateway/`](04-program-command-gateway/) | **Transformation & Readiness Control Plane** | Streamlit / Databricks App operational gateway displaying synthetic Earned Value metrics (CPI/SPI), RAID risk registers, and cutover readiness checklists for ERP/PLM modernization. |
+| [`05-workflow-orchestration-relay/`](05-workflow-orchestration-relay/) | **Zero-Trust Workflow Orchestration Relay** | Hardened loopback-only containerized n8n relay (`127.0.0.1:5678`) fronted by an encrypted identity-aware mesh proxy (`tailscale serve`) for closed-loop ITSM remediation, POA&M escalation, and compliance webhook routing. |
 
 ---
 
