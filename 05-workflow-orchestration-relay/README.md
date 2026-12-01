@@ -61,3 +61,36 @@ curl -sf http://127.0.0.1:5678/healthz
 # 5. Bind encrypted mesh ingress proxy
 bash 05-workflow-orchestration-relay/scripts/configure-mesh-ingress.sh 5678
 ```
+
+---
+
+## 5. Outbound Integration Contracts & Reference Workflows
+
+Two sanitized n8n `3.4.1` workflow blueprints are included under `05-workflow-orchestration-relay/workflows/`:
+
+1. **`workflows/ci-gate-webhook-relay.json` (`/webhook/enclave-ci-gate`):**
+   Receives post-audit CI compliance payloads, evaluates `status !== 'success'` to set `alertRequired`, constructs a deduplicated ServiceNow `sc_task` escalation payload (`correlation_id: "CMMC-GATE-<RUN_ID>-<COMMIT>"`), and archives the JSON record to `/files/ci-events/`.
+2. **`workflows/enclave-inbox-processor.json` (`/files/inbox` folder watcher):**
+   Monitors `/files/inbox` via `localFileTrigger` (permitted while `n8n-nodes-base.executeCommand` remains blocked in `NODES_EXCLUDE`), normalizes dropped Gold Pareto or Security Dossier JSON files with `enclave-cui-prod` (`198.51.100.14`) metadata, and writes processed artifacts to `/files/processed/`.
+
+### ServiceNow `sc_task` Escalation Payload (`POST /api/now/table/sc_task`)
+
+```json
+{
+  "table": "sc_task",
+  "assignment_group": "Enclave-SecOps-CUI",
+  "cmdb_ci": "enclave-cui-prod",
+  "ip_address": "198.51.100.14",
+  "correlation_id": "CMMC-GATE-46707239501-b48f0f4",
+  "short_description": "[CMMC Level 2 Gate FAILURE] defense-manufacturing-enterprise-blueprint (b48f0f4)",
+  "urgency": 1
+}
+```
+
+### Headless CLI Workflow Import & Activation
+
+```bash
+docker exec -u node enclave-n8n-relay n8n import:workflow \
+  --input=/files/workflows/ci-gate-webhook-relay.json
+docker exec -u node enclave-n8n-relay n8n publish:workflow --id=<WORKFLOW_ID>
+```

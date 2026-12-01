@@ -30,6 +30,7 @@ services:
       - N8N_SECURE_COOKIE=true
       - N8N_RESTRICT_FILE_ACCESS_TO=/files
       - N8N_ENFORCE_SETTINGS_FILE_PERMISSIONS=true
+      - NODES_EXCLUDE=["n8n-nodes-base.executeCommand"]
     volumes:
       - ./n8n_data:/home/node/.n8n
       - ./local_files:/files

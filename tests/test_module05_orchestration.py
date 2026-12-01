@@ -21,6 +21,7 @@ from __future__ import annotations
 import importlib.util
 import json
 import re
+import subprocess
 import sys
 from pathlib import Path
 
@@ -112,3 +113,50 @@ def test_live_telemetry_export_and_dual_view_pages() -> None:
     assert "Executive Business Briefing (Presentation Mode)" in index_html
     assert "Live Process &amp; Relay IO (Operations Mode)" in index_html
     assert "./data/live-telemetry.json" in index_html
+
+
+def test_compose_nodes_exclude_hardening() -> None:
+    compose_text = (MODULE_DIR / "docker-compose.yml").read_text(encoding="utf-8")
+    assert 'NODES_EXCLUDE=["n8n-nodes-base.executeCommand"]' in compose_text
+
+
+def test_module05_reference_workflows_valid() -> None:
+    workflows_dir = MODULE_DIR / "workflows"
+    expected_workflows = [
+        workflows_dir / "ci-gate-webhook-relay.json",
+        workflows_dir / "enclave-inbox-processor.json",
+    ]
+    for wf_path in expected_workflows:
+        assert wf_path.is_file(), f"Missing workflow template: {wf_path}"
+        wf = json.loads(wf_path.read_text(encoding="utf-8"))
+        assert isinstance(wf.get("nodes"), list) and len(wf["nodes"]) >= 4
+        assert isinstance(wf.get("connections"), dict) and len(wf["connections"]) >= 3
+
+    ci_wf_text = (workflows_dir / "ci-gate-webhook-relay.json").read_text(encoding="utf-8")
+    assert "sc_task" in ci_wf_text
+    assert "enclave-cui-prod" in ci_wf_text
+    assert "198.51.100.14" in ci_wf_text
+
+
+def test_dynamic_live_telemetry_cli_flags(tmp_path: Path) -> None:
+    out_file = tmp_path / "live-telemetry.json"
+    script_path = REPO_ROOT / "scripts" / "export_live_telemetry.py"
+    subprocess.run(
+        [
+            sys.executable,
+            str(script_path),
+            "--output",
+            str(out_file),
+            "--run-id",
+            "999001",
+            "--commit-sha",
+            "abcdef1234567",
+            "--gate-status",
+            "PASSING",
+        ],
+        check=True,
+    )
+    data = json.loads(out_file.read_text(encoding="utf-8"))
+    assert data["ci_run_metadata"]["run_id"] == "999001"
+    assert data["ci_run_metadata"]["commit_sha"] == "abcdef1"
+    assert data["enclave_boundary"] == "enclave-cui-prod"

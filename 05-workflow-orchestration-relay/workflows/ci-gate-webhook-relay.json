@@ -1,0 +1,74 @@
+{
+  "name": "Enclave CI Gate & ServiceNow Escalation Relay",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "enclave-ci-gate",
+        "responseMode": "onReceived",
+        "options": {}
+      },
+      "id": "webhook-enclave-ci",
+      "name": "Enclave CI Gate Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [240, 300],
+      "webhookId": "enclave-ci-gate"
+    },
+    {
+      "parameters": {
+        "jsCode": "const payload = $input.first().json.body || $input.first().json;\nconst status = String(payload.status || 'unknown').toLowerCase();\nconst repo = payload.repo || 'defense-manufacturing-enterprise-blueprint';\nconst commit = String(payload.commit || '0000000').slice(0, 7);\nconst runId = String(payload.run_id || '0');\nconst alertRequired = status !== 'success';\n\nconst snowScTaskPayload = {\n  table: 'sc_task',\n  assignment_group: 'Enclave-SecOps-CUI',\n  cmdb_ci: 'enclave-cui-prod',\n  ip_address: '198.51.100.14',\n  correlation_id: `CMMC-GATE-${runId}-${commit}`,\n  short_description: `[CMMC Level 2 Gate ${status.toUpperCase()}] ${repo} (${commit})`,\n  description: payload.summary || 'Automated CI compliance gate telemetry event from enclave-cui-prod.',\n  urgency: alertRequired ? 1 : 3\n};\n\nreturn [{\n  json: {\n    repo,\n    commit,\n    runId,\n    status,\n    alertRequired,\n    snowScTaskPayload,\n    timestamp_utc: new Date().toISOString()\n  }\n}];"
+      },
+      "id": "code-format-snow-task",
+      "name": "Format ServiceNow sc_task & Telemetry",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [480, 300]
+    },
+    {
+      "parameters": {
+        "operation": "toJson",
+        "options": {
+          "fileName": "enclave-ci-event.json"
+        }
+      },
+      "id": "convert-ci-json",
+      "name": "Serialize Event JSON",
+      "type": "n8n-nodes-base.convertToFile",
+      "typeVersion": 1.1,
+      "position": [720, 300]
+    },
+    {
+      "parameters": {
+        "operation": "write",
+        "fileName": "=/files/ci-events/{{ $('Format ServiceNow sc_task & Telemetry').item.json.repo }}-{{ $now.toFormat('yyyyMMdd-HHmmss') }}.json",
+        "options": {}
+      },
+      "id": "write-ci-archive",
+      "name": "Archive to /files/ci-events",
+      "type": "n8n-nodes-base.readWriteFile",
+      "typeVersion": 1,
+      "position": [960, 300]
+    }
+  ],
+  "connections": {
+    "Enclave CI Gate Webhook": {
+      "main": [
+        [{ "node": "Format ServiceNow sc_task & Telemetry", "type": "main", "index": 0 }]
+      ]
+    },
+    "Format ServiceNow sc_task & Telemetry": {
+      "main": [
+        [{ "node": "Serialize Event JSON", "type": "main", "index": 0 }]
+      ]
+    },
+    "Serialize Event JSON": {
+      "main": [
+        [{ "node": "Archive to /files/ci-events", "type": "main", "index": 0 }]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  }
+}
