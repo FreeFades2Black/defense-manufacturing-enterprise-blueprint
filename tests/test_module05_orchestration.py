@@ -160,3 +160,16 @@ def test_dynamic_live_telemetry_cli_flags(tmp_path: Path) -> None:
     assert data["ci_run_metadata"]["run_id"] == "999001"
     assert data["ci_run_metadata"]["commit_sha"] == "abcdef1"
     assert data["enclave_boundary"] == "enclave-cui-prod"
+
+
+def test_pages_every_view_has_summary_banner() -> None:
+    index_html = (REPO_ROOT / "docs" / "index.html").read_text(encoding="utf-8")
+    required_banners = [
+        'data-summary-view="executive-overview"',
+        'data-summary-view="executive-itsm"',
+        'data-summary-view="executive-readiness"',
+        'data-summary-view="operations-live-io"',
+    ]
+    for marker in required_banners:
+        assert marker in index_html, f"Missing 'What You Are Looking At' banner marker: {marker}"
+    assert index_html.count("What You Are Looking At") >= 4
