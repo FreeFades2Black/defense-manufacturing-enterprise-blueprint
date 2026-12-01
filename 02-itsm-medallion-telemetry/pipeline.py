@@ -320,6 +320,15 @@ def run_medallion_pipeline(
     verified_nist_controls = total_nist_controls - open_poam_controls
     cmmc_score_pct = round((verified_nist_controls / total_nist_controls) * 100.0, 1)
 
+    dossier_path = gold_dir / "security_compliance_dossier.json"
+    if dossier_path.exists():
+        dossier_obj = json.loads(dossier_path.read_text(encoding="utf-8"))
+        iac_gate_score_pct = float(dossier_obj.get("compliance_score_pct", 100.0))
+        iac_gate_status = str(dossier_obj.get("gate_status", "PASSED"))
+    else:
+        iac_gate_score_pct = 100.0
+        iac_gate_status = "PASSED"
+
     dashboard_payload = {
         "generatedAt": summary_payload["generated_at_utc"],
         "generatedAtUtc": summary_payload["generated_at_utc"],
@@ -332,6 +341,15 @@ def run_medallion_pipeline(
             "cmmcSub": f"{verified_nist_controls} / {total_nist_controls} Controls Verified ({open_poam_controls} POA&Ms)",
             "hops": f"{summary_payload['incident_kpis']['ping_pong_rate_pct']}%",
             "hopsSub": f"Top 2 Categories = {top2_breach_share_pct}% of SLA Breaches",
+        },
+        "complianceReconciliation": {
+            "iacPolicyGateScorePct": iac_gate_score_pct,
+            "iacPolicyGateStatus": iac_gate_status,
+            "nist800171TotalControls": total_nist_controls,
+            "enclaveVerifiedControls": verified_nist_controls,
+            "activePoamCount": open_poam_controls,
+            "enclaveReadinessPct": cmmc_score_pct,
+            "poamClosureWindowDays": 180,
         },
         "complianceRows": [
             {

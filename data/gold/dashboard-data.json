@@ -1,6 +1,6 @@
 {
-  "generatedAt": "2026-11-18T18:23:31Z",
-  "generatedAtUtc": "2026-11-18T18:23:31Z",
+  "generatedAt": "2026-12-01T15:30:51Z",
+  "generatedAtUtc": "2026-12-01T15:30:51Z",
   "kpis": {
     "cpi": "1.03",
     "cpiSub": "Under Budget (+2.6% / $+83,800 Variance)",
@@ -10,6 +10,15 @@
     "cmmcSub": "106 / 110 Controls Verified (4 POA&Ms)",
     "hops": "71.3%",
     "hopsSub": "Top 2 Categories = 56.9% of SLA Breaches"
+  },
+  "complianceReconciliation": {
+    "iacPolicyGateScorePct": 100.0,
+    "iacPolicyGateStatus": "PASSED",
+    "nist800171TotalControls": 110,
+    "enclaveVerifiedControls": 106,
+    "activePoamCount": 4,
+    "enclaveReadinessPct": 96.4,
+    "poamClosureWindowDays": 180
   },
   "complianceRows": [
     {

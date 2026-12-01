@@ -21,7 +21,17 @@ This document provides a static reference snapshot of the deterministic complian
 
 - **Dossier ID**: `DOSSIER-CMMC-L2-2026-Q4`
 - **Enclave Scope**: `enclave-cui-prod (192.0.2.0/24)` | `site-mfg-01 (198.51.100.0/24)` | `example-mfg.local`
-- **CI/CD Policy Gate Status**: **PASSED** (`6/6` Control Groups Verified — `100.0%`)
+- **Layer 1 — CI/CD Policy-as-Code Gate**: **PASSED** (`6/6` Control Groups Verified — `100.0%`)
+- **Layer 2 — Live Enclave Posture**: **CONDITIONAL READINESS** (`106/110` NIST SP 800-171 Controls Verified — `96.4%`, `4` Active POA&Ms)
+
+### Two-Tier CMMC Level 2 Compliance Reconciliation
+
+| Governance Layer | Scope | Current Score | Gate / Certification Status | Notes |
+| :--- | :--- | :---: | :---: | :--- |
+| **Layer 1: CI / Policy-as-Code Gate** | Declarative IaC controls (Terraform / DSC / OPA) | **100.0%** | `PASSED` | Enforces MFA, FIPS/CMK, TLS, private networking, and immutable audit logging on every PR. |
+| **Layer 2: Live Enclave Posture** | Full 110 NIST SP 800-171 Rev 2 controls (`enclave-cui-prod`) | **96.4%** (`106 / 110`) | Conditional Readiness | **4 active POA&Ms** cover operational/procedural controls tracked for 180-day closure under 32 CFR Part 170. |
+
+### Automated Control Verification Matrix
 
 | NIST SP 800-171 Control | Control Family | Technical Requirement | Artifact Verified | ITIL 4 / PMI Outcome | Status |
 | :--- | :--- | :--- | :--- | :--- | :---: |

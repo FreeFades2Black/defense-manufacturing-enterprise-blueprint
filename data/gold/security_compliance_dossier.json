@@ -1,6 +1,6 @@
 {
   "dossier_id": "DOSSIER-CMMC-L2-2026-Q4",
-  "generated_at_utc": "2026-11-18T18:23:31Z",
+  "generated_at_utc": "2026-12-01T15:30:51Z",
   "organization": "org-enterprise-it",
   "enclave_id": "enclave-cui-prod",
   "site_id": "site-mfg-01",
@@ -10,6 +10,22 @@
   "controls_evaluated": 6,
   "controls_passed": 6,
   "compliance_score_pct": 100.0,
+  "two_tier_reconciliation": {
+    "layer_1_iac_policy_gate": {
+      "scope": "Declarative IaC & Policy-as-Code controls (Terraform / DSC / OPA)",
+      "compliance_score_pct": 100.0,
+      "gate_status": "PASSED"
+    },
+    "layer_2_enclave_posture": {
+      "scope": "Full 110 NIST SP 800-171 Rev 2 controls (enclave-cui-prod)",
+      "total_controls": 110,
+      "verified_controls": 106,
+      "active_poam_count": 4,
+      "enclave_readiness_pct": 96.4,
+      "poam_closure_window_days": 180,
+      "cmmc_status": "CONDITIONAL_READINESS"
+    }
+  },
   "control_verifications": [
     {
       "control_id": "3.1.1 / 3.5.3",
