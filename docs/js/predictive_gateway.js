@@ -488,12 +488,15 @@ async function initPredictiveGateway() {
   scene.setSelectedNode(selectedNode);
   applyScenario(loaded.default_scenario || 'baseline', { jitter: false });
   syncTimers();
+  requestAnimationFrame(() => scene?.resize());
+  window.setTimeout(() => scene?.resize(), 150);
 
   window.__predictiveGateway = { network, scene, applyScenario, pollLiveEndpoint };
 }
 
-// Initialize lazily when Tab 4 is clicked (or immediately if ?tab=predictive or ?endpoint= is passed)
-document.addEventListener('DOMContentLoaded', () => {
+// Initialize lazily when Tab 4 is clicked (or immediately if ?tab=predictive or ?endpoint= is passed).
+// Check document.readyState because ES modules importing Three.js from CDN often run after DOMContentLoaded.
+function bootstrapPredictiveTab() {
   const tabBtn = document.querySelector('.tab-btn[data-tab="predictive"]');
   if (tabBtn) {
     tabBtn.addEventListener('click', () => {
@@ -503,6 +506,18 @@ document.addEventListener('DOMContentLoaded', () => {
 
   const params = new URLSearchParams(window.location.search);
   if (params.get('tab') === 'predictive' || params.get('endpoint')) {
-    tabBtn?.click();
+    if (tabBtn) {
+      tabBtn.click();
+    } else {
+      initPredictiveGateway();
+    }
+  } else if (document.getElementById('tab-predictive')?.classList.contains('active')) {
+    initPredictiveGateway();
   }
-});
+}
+
+if (document.readyState === 'loading') {
+  document.addEventListener('DOMContentLoaded', bootstrapPredictiveTab);
+} else {
+  bootstrapPredictiveTab();
+}
