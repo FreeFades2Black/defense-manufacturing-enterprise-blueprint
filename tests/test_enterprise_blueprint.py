@@ -201,8 +201,14 @@ def test_predictive_topology_export_and_3d_gateway_tab(tmp_path: Path) -> None:
     assert disk["enclave_boundary"] == "enclave-cui-prod"
     assert disk["site_identifier"] == "site-mfg-01"
     assert disk["layers"] == [4, 6, 4, 3]
+    assert len(disk["layer_titles"]) == 4
     assert len(disk["layer_labels"]) == 4
+    assert [len(layer) for layer in disk["node_metadata"]] == [4, 6, 4, 3]
     assert [len(layer) for layer in disk["node_labels"]] == [4, 6, 4, 3]
+    for layer in disk["node_metadata"]:
+        for node in layer:
+            assert {"id", "label", "role", "why"} <= set(node.keys())
+            assert len(node["why"]) >= 20
     assert len(disk["weights"]) == 3
     assert disk["ci_run_metadata"]["commit_sha"] == "1234567"
 
@@ -225,8 +231,13 @@ def test_predictive_topology_export_and_3d_gateway_tab(tmp_path: Path) -> None:
     index_html = (REPO_ROOT / "docs" / "index.html").read_text(encoding="utf-8")
     assert 'data-tab="predictive"' in index_html
     assert 'data-summary-view="executive-predictive"' in index_html
+    assert "Impact &amp; Operational Meaning" in index_html
     assert "./data/predictive_topology.json" in index_html
     assert "./js/predictive_gateway.js" in index_html
+
+    scene_js = (REPO_ROOT / "docs" / "js" / "predictive_scene.js").read_text(encoding="utf-8")
+    assert "CSS2DRenderer" in scene_js
+    assert "CSS2DObject" in scene_js
 
     pages_yml = (REPO_ROOT / ".github" / "workflows" / "pages.yml").read_text(encoding="utf-8")
     assert "export_predictive_topology.py" in pages_yml

@@ -1,6 +1,6 @@
 {
   "schema_version": "1.0",
-  "timestamp": "2026-12-07T21:39:39Z",
+  "timestamp": "2026-12-07T21:51:29Z",
   "source": "enclave-cui-prod-reconciliation",
   "enclave_boundary": "enclave-cui-prod",
   "site_identifier": "site-mfg-01",
@@ -17,138 +17,341 @@
     4,
     3
   ],
-  "layer_labels": [
-    "Telemetry Inputs",
-    "NIST 800-171 & Subsystems",
-    "Risk Propagation",
-    "Predictive Outcomes"
+  "layer_titles": [
+    "Enclave & ERP Telemetry",
+    "NIST 800-171 Control Families",
+    "Risk Propagation Vectors",
+    "Predictive Mission & Audit Risk"
   ],
-  "node_labels": [
+  "layer_labels": [
+    "Enclave & ERP Telemetry",
+    "NIST 800-171 Control Families",
+    "Risk Propagation Vectors",
+    "Predictive Mission & Audit Risk"
+  ],
+  "node_metadata": [
     [
       {
         "id": "SIG-IAC",
-        "label": "IaC / OPA Gate Health",
+        "label": "IaC / OPA Pass Rate",
+        "role": "Input Signal",
         "nist": "3.4.2",
         "artifact": "03-policy-as-code-governance/policies/cmmc_enclave_guardrails.rego",
-        "detail": "Layer 1 declarative Terraform, DSC, and OPA/Rego policy pass rate."
+        "detail": "Layer 1 declarative Terraform, DSC, and OPA/Rego policy pass rate.",
+        "why": "Measures baseline Terraform, Windows DSC, and OPA hardening before enclave deployment. Drops here immediately predict configuration drift across enclave-cui-prod."
       },
       {
         "id": "SIG-POAM",
-        "label": "POA&M Aging Pressure",
+        "label": "ServiceNow Open POA&Ms",
+        "role": "Input Signal",
         "nist": "3.12.2",
         "artifact": "data/gold/security_compliance_dossier.json",
-        "detail": "Normalized pressure from active 180-day CMMC Level 2 POA&M remediation items."
+        "detail": "Normalized pressure from active 180-day CMMC Level 2 POA&M remediation items.",
+        "why": "Tracks active NIST SP 800-171 remediation tickets aging toward the mandatory 180-day CMMC conditional certification window."
       },
       {
         "id": "SIG-CMDB",
-        "label": "CMDB & Enclave Drift",
+        "label": "CMDB & Asset Drift",
+        "role": "Input Signal",
         "nist": "3.4.1",
         "artifact": "data/gold/medallion_gold_summary.json",
-        "detail": "ServiceNow MID Server orphan CI ratio and configuration baseline drift."
+        "detail": "ServiceNow MID Server orphan CI ratio and configuration baseline drift.",
+        "why": "Flags unmapped manufacturing endpoints and asset traceability gaps across site-mfg-01 that create blind spots during C3PAO audits and ERP cutover."
       },
       {
         "id": "SIG-ITSM",
         "label": "ITSM / ERP Queue Drag",
+        "role": "Input Signal",
         "nist": "3.12.3",
         "artifact": "data/gold/gold_pareto_bottlenecks.csv",
-        "detail": "90-day multi-hop ticket handoff drag and ERP/PLM cutover queue load."
+        "detail": "90-day multi-hop ticket handoff drag and ERP/PLM cutover queue load.",
+        "why": "Detects multi-hop ServiceNow handoff bottlenecks and Medallion telemetry friction that slow ERP/PLM role provisioning and shop-floor release readiness."
       }
     ],
     [
       {
         "id": "AC.L2-3.1.1",
-        "label": "AC Access Control (5-pt)",
+        "label": "Access Control (5-pt)",
+        "role": "Control Family",
         "nist": "3.1.1",
         "artifact": "01-cmmc-enclave-iac/identity_conditional_access.tf",
-        "detail": "DFARS 5-point control family governing CUI access authorization and least privilege."
+        "detail": "DFARS 5-point control family governing CUI access authorization and least privilege.",
+        "why": "Carries maximum 5-point DFARS SPRS deduction weight; unmitigated access control gaps directly jeopardize CMMC Level 2 authorization."
       },
       {
         "id": "IA.L2-3.5.3",
-        "label": "IA Phishing-Resistant MFA (5-pt)",
+        "label": "Phishing-Resistant MFA (5-pt)",
+        "role": "Control Family",
         "nist": "3.5.3",
         "artifact": "01-cmmc-enclave-iac/identity_conditional_access.tf",
-        "detail": "DFARS 5-point control family enforcing FIDO2/PIV MFA for enclave-cui-prod."
+        "detail": "DFARS 5-point control family enforcing FIDO2/PIV MFA for enclave-cui-prod.",
+        "why": "Carries maximum 5-point DFARS weight; enforces FIDO2/PIV authentication for privileged enclave admins so identity compromise cannot expose CUI."
       },
       {
         "id": "CM.L2-3.4.2",
-        "label": "CM Baseline Config (3-pt)",
+        "label": "Config Mgmt Baseline (3-pt)",
+        "role": "Control Family",
         "nist": "3.4.2",
         "artifact": "01-cmmc-enclave-iac/powershell/EnclaveServerBaselineDSC.ps1",
-        "detail": "DFARS 3-point control family enforcing DSC server baselines and CMDB tagging."
+        "detail": "DFARS 3-point control family enforcing DSC server baselines and CMDB tagging.",
+        "why": "Links IaC/DSC drift and CMDB orphan CIs directly to unauthorized server baseline changes across site-mfg-01 production workloads."
       },
       {
         "id": "AU.L2-3.3.1",
-        "label": "AU Immutable Audit (3-pt)",
+        "label": "Immutable Audit Logs (3-pt)",
+        "role": "Control Family",
         "nist": "3.3.1",
         "artifact": "01-cmmc-enclave-iac/main.tf",
-        "detail": "DFARS 3-point control family ensuring 365-day SIEM retention and log review."
+        "detail": "DFARS 3-point control family ensuring 365-day SIEM retention and log review.",
+        "why": "Protects immutable 365-day C3PAO audit evidence; ingestion delays or policy drift weaken forensic traceability across enclave boundaries."
       },
       {
         "id": "SC.L2-3.13.1",
-        "label": "SC Boundary & FIPS Crypto (5-pt)",
+        "label": "Enclave Boundary & FIPS (5-pt)",
+        "role": "Control Family",
         "nist": "3.13.1",
         "artifact": "01-cmmc-enclave-iac/network_enclave.tf",
-        "detail": "DFARS 5-point boundary micro-segmentation (198.51.100.0/24) and FIPS 140-2/3 HSM."
+        "detail": "DFARS 5-point boundary micro-segmentation (198.51.100.0/24) and FIPS 140-2/3 HSM.",
+        "why": "Carries 5-point DFARS weight; enforces default-deny NSG micro-segmentation and FIPS 140-2/3 cryptography to isolate CUI traffic."
       },
       {
         "id": "OPS-CUTOVER",
-        "label": "ERP / PLM Cutover Readiness",
+        "label": "ERP / PLM Cutover Track",
+        "role": "Operational Subsystem",
         "nist": "3.8.9",
         "artifact": "04-program-command-gateway/metrics_engine.py",
-        "detail": "site-mfg-01 ERP and PLM cutover gate stability, rollback readiness, and SPI health."
+        "detail": "site-mfg-01 ERP and PLM cutover gate stability, rollback readiness, and SPI health.",
+        "why": "Connects shop-floor ITSM velocity and CMDB readiness directly to Earned Value SPI and production ERP/PLM cutover go/no-go gates."
       }
     ],
     [
       {
         "id": "PROP-SPRS",
         "label": "SPRS Deduction Vector",
+        "role": "Risk Propagator",
         "nist": "3.12.1",
         "artifact": "data/gold/SECURITY_COMPLIANCE_DOSSIER.md",
-        "detail": "Aggregates 1-, 3-, and 5-point DFARS deductions across NIST 800-171 control families."
+        "detail": "Aggregates 1-, 3-, and 5-point DFARS deductions across NIST 800-171 control families.",
+        "why": "Shows mathematically why a single 5-point Access Control or MFA regression outweighs multiple 1-point administrative findings in SPRS scoring."
       },
       {
         "id": "PROP-CUI",
-        "label": "CUI Boundary Risk",
+        "label": "CUI Boundary Exposure",
+        "role": "Risk Propagator",
         "nist": "3.13.8",
         "artifact": "01-cmmc-enclave-iac/keyvault_tls.tf",
-        "detail": "Multi-factor identity, cryptographic, and enclave network anomaly correlation."
+        "detail": "Multi-factor identity, cryptographic, and enclave network anomaly correlation.",
+        "why": "Correlates identity, TLS/FIPS, and micro-segmentation posture; spikes here signal when automated Module 05 relay containment should fire."
       },
       {
         "id": "PROP-SCHED",
-        "label": "Cutover Bottleneck Propagation",
+        "label": "Cutover Bottleneck Risk",
+        "role": "Risk Propagator",
         "nist": "3.4.3",
         "artifact": "data/gold/dashboard-data.json",
-        "detail": "Translates multi-hop ITSM routing and CMDB gaps into site-mfg-01 schedule variance."
+        "detail": "Translates multi-hop ITSM routing and CMDB gaps into site-mfg-01 schedule variance.",
+        "why": "Quantifies how unresolved multi-hop ticket friction and unmapped assets compound into manufacturing cutover schedule slippage."
       },
       {
         "id": "PROP-FINOPS",
         "label": "FinOps & Rework Exposure",
+        "role": "Risk Propagator",
         "nist": "3.12.3",
         "artifact": "data/gold/finops_infracost_gate.json",
-        "detail": "Combines Infracost budget headroom with compliance remediation and rework cost pressure."
+        "detail": "Combines Infracost budget headroom with compliance remediation and rework cost pressure.",
+        "why": "Translates technical compliance and schedule drift into executive budget impact and rework cost avoidance ($185k-$5M+ program exposure tier)."
       }
     ],
     [
       {
         "id": "OUT-SPRS",
-        "label": "SPRS Threshold Breach Risk",
+        "label": "SPRS Breach Risk (<88)",
+        "role": "Predictive Output",
         "nist": "3.12.1",
         "artifact": "data/gold/security_compliance_dossier.json",
-        "detail": "Predicted probability of falling below the 88/110 CMMC Level 2 conditional threshold."
+        "detail": "Predicted probability of falling below the 88/110 CMMC Level 2 conditional threshold.",
+        "why": "Quantifies 30-day probability of falling below the 88/110 DoD contract eligibility floor so leadership can remediate high-weight gaps proactively."
       },
       {
         "id": "OUT-POAM",
-        "label": "180-Day POA&M Expiry Risk",
+        "label": "180-Day POA&M Expiry",
+        "role": "Predictive Output",
         "nist": "3.12.2",
         "artifact": "docs/index.html#tab-raid",
-        "detail": "Predicted likelihood of open POA&M items exceeding the 180-day conditional closure window."
+        "detail": "Predicted likelihood of open POA&M items exceeding the 180-day conditional closure window.",
+        "why": "Forecasts risk of open remediation items missing the strict 180-day CMMC Level 2 conditional closure deadline, triggering audit reassessment."
       },
       {
         "id": "OUT-SCHED",
         "label": "ERP Cutover Schedule Slip",
+        "role": "Predictive Output",
         "nist": "3.4.3",
         "artifact": "data/gold/dashboard-data.json",
-        "detail": "Predicted probability of site-mfg-01 ERP/PLM production cutover schedule slippage."
+        "detail": "Predicted probability of site-mfg-01 ERP/PLM production cutover schedule slippage.",
+        "why": "Predicts downstream manufacturing delivery delay and rework exposure ($185k-$5M+ tier) driven by upstream ERP/ITSM queue friction and CMDB drift."
+      }
+    ]
+  ],
+  "node_labels": [
+    [
+      {
+        "id": "SIG-IAC",
+        "label": "IaC / OPA Pass Rate",
+        "role": "Input Signal",
+        "nist": "3.4.2",
+        "artifact": "03-policy-as-code-governance/policies/cmmc_enclave_guardrails.rego",
+        "detail": "Layer 1 declarative Terraform, DSC, and OPA/Rego policy pass rate.",
+        "why": "Measures baseline Terraform, Windows DSC, and OPA hardening before enclave deployment. Drops here immediately predict configuration drift across enclave-cui-prod."
+      },
+      {
+        "id": "SIG-POAM",
+        "label": "ServiceNow Open POA&Ms",
+        "role": "Input Signal",
+        "nist": "3.12.2",
+        "artifact": "data/gold/security_compliance_dossier.json",
+        "detail": "Normalized pressure from active 180-day CMMC Level 2 POA&M remediation items.",
+        "why": "Tracks active NIST SP 800-171 remediation tickets aging toward the mandatory 180-day CMMC conditional certification window."
+      },
+      {
+        "id": "SIG-CMDB",
+        "label": "CMDB & Asset Drift",
+        "role": "Input Signal",
+        "nist": "3.4.1",
+        "artifact": "data/gold/medallion_gold_summary.json",
+        "detail": "ServiceNow MID Server orphan CI ratio and configuration baseline drift.",
+        "why": "Flags unmapped manufacturing endpoints and asset traceability gaps across site-mfg-01 that create blind spots during C3PAO audits and ERP cutover."
+      },
+      {
+        "id": "SIG-ITSM",
+        "label": "ITSM / ERP Queue Drag",
+        "role": "Input Signal",
+        "nist": "3.12.3",
+        "artifact": "data/gold/gold_pareto_bottlenecks.csv",
+        "detail": "90-day multi-hop ticket handoff drag and ERP/PLM cutover queue load.",
+        "why": "Detects multi-hop ServiceNow handoff bottlenecks and Medallion telemetry friction that slow ERP/PLM role provisioning and shop-floor release readiness."
+      }
+    ],
+    [
+      {
+        "id": "AC.L2-3.1.1",
+        "label": "Access Control (5-pt)",
+        "role": "Control Family",
+        "nist": "3.1.1",
+        "artifact": "01-cmmc-enclave-iac/identity_conditional_access.tf",
+        "detail": "DFARS 5-point control family governing CUI access authorization and least privilege.",
+        "why": "Carries maximum 5-point DFARS SPRS deduction weight; unmitigated access control gaps directly jeopardize CMMC Level 2 authorization."
+      },
+      {
+        "id": "IA.L2-3.5.3",
+        "label": "Phishing-Resistant MFA (5-pt)",
+        "role": "Control Family",
+        "nist": "3.5.3",
+        "artifact": "01-cmmc-enclave-iac/identity_conditional_access.tf",
+        "detail": "DFARS 5-point control family enforcing FIDO2/PIV MFA for enclave-cui-prod.",
+        "why": "Carries maximum 5-point DFARS weight; enforces FIDO2/PIV authentication for privileged enclave admins so identity compromise cannot expose CUI."
+      },
+      {
+        "id": "CM.L2-3.4.2",
+        "label": "Config Mgmt Baseline (3-pt)",
+        "role": "Control Family",
+        "nist": "3.4.2",
+        "artifact": "01-cmmc-enclave-iac/powershell/EnclaveServerBaselineDSC.ps1",
+        "detail": "DFARS 3-point control family enforcing DSC server baselines and CMDB tagging.",
+        "why": "Links IaC/DSC drift and CMDB orphan CIs directly to unauthorized server baseline changes across site-mfg-01 production workloads."
+      },
+      {
+        "id": "AU.L2-3.3.1",
+        "label": "Immutable Audit Logs (3-pt)",
+        "role": "Control Family",
+        "nist": "3.3.1",
+        "artifact": "01-cmmc-enclave-iac/main.tf",
+        "detail": "DFARS 3-point control family ensuring 365-day SIEM retention and log review.",
+        "why": "Protects immutable 365-day C3PAO audit evidence; ingestion delays or policy drift weaken forensic traceability across enclave boundaries."
+      },
+      {
+        "id": "SC.L2-3.13.1",
+        "label": "Enclave Boundary & FIPS (5-pt)",
+        "role": "Control Family",
+        "nist": "3.13.1",
+        "artifact": "01-cmmc-enclave-iac/network_enclave.tf",
+        "detail": "DFARS 5-point boundary micro-segmentation (198.51.100.0/24) and FIPS 140-2/3 HSM.",
+        "why": "Carries 5-point DFARS weight; enforces default-deny NSG micro-segmentation and FIPS 140-2/3 cryptography to isolate CUI traffic."
+      },
+      {
+        "id": "OPS-CUTOVER",
+        "label": "ERP / PLM Cutover Track",
+        "role": "Operational Subsystem",
+        "nist": "3.8.9",
+        "artifact": "04-program-command-gateway/metrics_engine.py",
+        "detail": "site-mfg-01 ERP and PLM cutover gate stability, rollback readiness, and SPI health.",
+        "why": "Connects shop-floor ITSM velocity and CMDB readiness directly to Earned Value SPI and production ERP/PLM cutover go/no-go gates."
+      }
+    ],
+    [
+      {
+        "id": "PROP-SPRS",
+        "label": "SPRS Deduction Vector",
+        "role": "Risk Propagator",
+        "nist": "3.12.1",
+        "artifact": "data/gold/SECURITY_COMPLIANCE_DOSSIER.md",
+        "detail": "Aggregates 1-, 3-, and 5-point DFARS deductions across NIST 800-171 control families.",
+        "why": "Shows mathematically why a single 5-point Access Control or MFA regression outweighs multiple 1-point administrative findings in SPRS scoring."
+      },
+      {
+        "id": "PROP-CUI",
+        "label": "CUI Boundary Exposure",
+        "role": "Risk Propagator",
+        "nist": "3.13.8",
+        "artifact": "01-cmmc-enclave-iac/keyvault_tls.tf",
+        "detail": "Multi-factor identity, cryptographic, and enclave network anomaly correlation.",
+        "why": "Correlates identity, TLS/FIPS, and micro-segmentation posture; spikes here signal when automated Module 05 relay containment should fire."
+      },
+      {
+        "id": "PROP-SCHED",
+        "label": "Cutover Bottleneck Risk",
+        "role": "Risk Propagator",
+        "nist": "3.4.3",
+        "artifact": "data/gold/dashboard-data.json",
+        "detail": "Translates multi-hop ITSM routing and CMDB gaps into site-mfg-01 schedule variance.",
+        "why": "Quantifies how unresolved multi-hop ticket friction and unmapped assets compound into manufacturing cutover schedule slippage."
+      },
+      {
+        "id": "PROP-FINOPS",
+        "label": "FinOps & Rework Exposure",
+        "role": "Risk Propagator",
+        "nist": "3.12.3",
+        "artifact": "data/gold/finops_infracost_gate.json",
+        "detail": "Combines Infracost budget headroom with compliance remediation and rework cost pressure.",
+        "why": "Translates technical compliance and schedule drift into executive budget impact and rework cost avoidance ($185k-$5M+ program exposure tier)."
+      }
+    ],
+    [
+      {
+        "id": "OUT-SPRS",
+        "label": "SPRS Breach Risk (<88)",
+        "role": "Predictive Output",
+        "nist": "3.12.1",
+        "artifact": "data/gold/security_compliance_dossier.json",
+        "detail": "Predicted probability of falling below the 88/110 CMMC Level 2 conditional threshold.",
+        "why": "Quantifies 30-day probability of falling below the 88/110 DoD contract eligibility floor so leadership can remediate high-weight gaps proactively."
+      },
+      {
+        "id": "OUT-POAM",
+        "label": "180-Day POA&M Expiry",
+        "role": "Predictive Output",
+        "nist": "3.12.2",
+        "artifact": "docs/index.html#tab-raid",
+        "detail": "Predicted likelihood of open POA&M items exceeding the 180-day conditional closure window.",
+        "why": "Forecasts risk of open remediation items missing the strict 180-day CMMC Level 2 conditional closure deadline, triggering audit reassessment."
+      },
+      {
+        "id": "OUT-SCHED",
+        "label": "ERP Cutover Schedule Slip",
+        "role": "Predictive Output",
+        "nist": "3.4.3",
+        "artifact": "data/gold/dashboard-data.json",
+        "detail": "Predicted probability of site-mfg-01 ERP/PLM production cutover schedule slippage.",
+        "why": "Predicts downstream manufacturing delivery delay and rework exposure ($185k-$5M+ tier) driven by upstream ERP/ITSM queue friction and CMDB drift."
       }
     ]
   ],

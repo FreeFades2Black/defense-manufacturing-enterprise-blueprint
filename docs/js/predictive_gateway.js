@@ -60,6 +60,7 @@ let activeScenarioKey = 'baseline';
 let continuousOn = true;
 let liveMode = false;
 let autoRotate = true;
+let labelsVisible = true;
 let lastLiveTimestamp = null;
 let selectedNode = null;
 let hoveredNode = null;
@@ -145,7 +146,25 @@ function renderNodeInspector() {
   $('pred-node-id').textContent = d.id;
   $('pred-node-label').textContent = d.label;
   $('pred-node-layer').textContent = `${d.layerLabel} · NIST ${d.nist}`;
-  $('pred-node-detail').textContent = d.detail;
+  const roleEl = $('pred-node-role');
+  if (roleEl) roleEl.textContent = `${d.role || 'Node'} · Live Activation: ${d.activation.toFixed(3)}`;
+  const whyEl = $('pred-node-why');
+  if (whyEl) whyEl.textContent = d.why || d.detail || '';
+  const driverEl = $('pred-driver-summary');
+  if (driverEl) {
+    const topIn = d.incoming[0];
+    const topOut = d.outgoing[0];
+    const parts = [];
+    if (topIn) {
+      const sign = topIn.weight >= 0 ? `+${topIn.weight.toFixed(2)}` : topIn.weight.toFixed(2);
+      parts.push(`Top driver: ${topIn.fromId} (${sign})`);
+    }
+    if (topOut) {
+      const sign = topOut.weight >= 0 ? `+${topOut.weight.toFixed(2)}` : topOut.weight.toFixed(2);
+      parts.push(`Strongest downstream link: ${topOut.toId} (${sign})`);
+    }
+    driverEl.textContent = parts.join('  •  ') || 'Terminal layer node';
+  }
   $('pred-node-artifact').textContent = d.artifact;
   $('pred-node-act').textContent = `${(d.activation * 100).toFixed(1)}% (${d.activation.toFixed(3)})`;
   $('pred-node-z').textContent = d.layerIndex === 0 ? 'Input Feature' : d.preActivation.toFixed(3);
@@ -207,7 +226,9 @@ function applyScenario(scenarioKey, { jitter = false } = {}) {
     source: scenario ? `CI Artifact · ${scenario.badge}` : topologyArtifact.source,
     timestamp: topologyArtifact.timestamp,
     layers: topologyArtifact.layers,
+    layer_titles: topologyArtifact.layer_titles || topologyArtifact.layer_labels,
     layer_labels: topologyArtifact.layer_labels,
+    node_metadata: topologyArtifact.node_metadata || topologyArtifact.node_labels,
     node_labels: topologyArtifact.node_labels,
     weights: topologyArtifact.weights,
     biases: topologyArtifact.biases,
@@ -398,6 +419,13 @@ async function initPredictiveGateway() {
     e.currentTarget.textContent = `Auto-Rotate: ${autoRotate ? 'ON' : 'OFF'}`;
     e.currentTarget.classList.toggle('on', autoRotate);
     scene.setAutoRotate(autoRotate);
+  });
+
+  $('pred-btn-labels')?.addEventListener('click', (e) => {
+    labelsVisible = !labelsVisible;
+    e.currentTarget.textContent = `3D Labels: ${labelsVisible ? 'ON' : 'OFF'}`;
+    e.currentTarget.classList.toggle('on', labelsVisible);
+    scene.setLabelsVisible(labelsVisible);
   });
 
   $('pred-btn-reset')?.addEventListener('click', () => {

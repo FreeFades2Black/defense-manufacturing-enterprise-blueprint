@@ -50,6 +50,7 @@ export class PredictiveNetwork {
     this.lastInput = null;
     this.layerLabels = [];
     this.nodeLabels = [];
+    this.nodeMetadata = [];
     this.telemetryMeta = {
       source: 'enclave-cui-prod-reconciliation',
       timestamp: null,
@@ -185,13 +186,25 @@ export class PredictiveNetwork {
       this.activationName = payload.activation;
     }
 
-    if (Array.isArray(payload.layer_labels)) {
-      this.layerLabels = [...payload.layer_labels];
+    const incomingLayerTitles = Array.isArray(payload.layer_titles)
+      ? payload.layer_titles
+      : Array.isArray(payload.layer_labels)
+        ? payload.layer_labels
+        : null;
+    if (incomingLayerTitles) {
+      this.layerLabels = [...incomingLayerTitles];
     }
-    if (Array.isArray(payload.node_labels)) {
-      this.nodeLabels = payload.node_labels.map((layer) =>
+
+    const incomingNodeMeta = Array.isArray(payload.node_metadata)
+      ? payload.node_metadata
+      : Array.isArray(payload.node_labels)
+        ? payload.node_labels
+        : null;
+    if (incomingNodeMeta) {
+      this.nodeMetadata = incomingNodeMeta.map((layer) =>
         Array.isArray(layer) ? layer.map((item) => ({ ...item })) : []
       );
+      this.nodeLabels = this.nodeMetadata;
     }
 
     if (Array.isArray(payload.weights) && payload.weights.length === this.weights.length) {
@@ -263,8 +276,22 @@ export class PredictiveNetwork {
   }
 
   getNodeMeta(layerIndex, nodeIndex) {
-    const meta = this.nodeLabels?.[layerIndex]?.[nodeIndex];
-    if (meta) return meta;
+    const meta = this.nodeMetadata?.[layerIndex]?.[nodeIndex] || this.nodeLabels?.[layerIndex]?.[nodeIndex];
+    const defaultRole =
+      layerIndex === 0
+        ? 'Input Signal'
+        : layerIndex === this.layerSizes.length - 1
+          ? 'Predictive Output'
+          : 'Hidden Feature';
+    if (meta) {
+      return {
+        role: defaultRole,
+        why: meta.detail || 'Aggregates weighted upstream telemetry signals.',
+        nist: '3.12.3',
+        artifact: 'docs/data/predictive_topology.json',
+        ...meta,
+      };
+    }
     const prefix =
       layerIndex === 0
         ? 'IN'
@@ -274,9 +301,11 @@ export class PredictiveNetwork {
     return {
       id: `${prefix}-${nodeIndex + 1}`,
       label: `Layer ${layerIndex} Node ${nodeIndex + 1}`,
+      role: defaultRole,
       nist: '3.12.3',
       artifact: 'docs/data/predictive_topology.json',
       detail: 'Dynamically ingested telemetry feature node.',
+      why: 'Aggregates weighted upstream telemetry signals into downstream risk predictions.',
     };
   }
 

@@ -11,6 +11,7 @@ import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+import { CSS2DRenderer, CSS2DObject } from 'three/addons/renderers/CSS2DRenderer.js';
 
 const BG_COLOR = 0x070d18;
 const SEGMENTS_PER_CURVE = 12;
@@ -35,11 +36,13 @@ export class PredictiveScene {
     this.network = null;
     this.disposed = false;
     this.bloomEnabled = true;
+    this.labelsVisible = true;
     this.pulseSpeed = 1.0;
 
     this.networkGroup = new THREE.Group();
     this.neuronMeshes = [];
     this.neuronGrid = [];
+    this.nodeTagGrid = [];
     this.synapses = [];
     this.nodeSynapses = [];
     this.layerAnchors = [];
@@ -85,6 +88,16 @@ export class PredictiveScene {
     this.renderer.domElement.style.height = '100%';
     this.renderer.domElement.style.display = 'block';
     this.container.appendChild(this.renderer.domElement);
+
+    // Crisp HTML CSS2DRenderer anchored directly to 3D node coordinates
+    this.labelRenderer = new CSS2DRenderer();
+    this.labelRenderer.setSize(width, height);
+    this.labelRenderer.domElement.style.position = 'absolute';
+    this.labelRenderer.domElement.style.top = '0px';
+    this.labelRenderer.domElement.style.left = '0px';
+    this.labelRenderer.domElement.style.pointerEvents = 'none';
+    this.labelRenderer.domElement.style.zIndex = '3';
+    this.container.appendChild(this.labelRenderer.domElement);
 
     this.composer = new EffectComposer(this.renderer);
     this.composer.addPass(new RenderPass(this.scene, this.camera));
@@ -248,6 +261,7 @@ export class PredictiveScene {
     this.camera.aspect = width / height;
     this.camera.updateProjectionMatrix();
     this.renderer.setSize(width, height, false);
+    this.labelRenderer.setSize(width, height);
     this.composer.setSize(width, height);
     this.bloomPass.setSize(width, height);
   }
@@ -261,6 +275,7 @@ export class PredictiveScene {
     this.resources = { geometries: [], materials: [] };
     this.neuronMeshes = [];
     this.neuronGrid = [];
+    this.nodeTagGrid = [];
     this.synapses = [];
     this.nodeSynapses = [];
     this.layerAnchors = [];
@@ -269,7 +284,32 @@ export class PredictiveScene {
     this.highlightLines = null;
     this.pulseMesh = null;
     if (this.labelOverlay) this.labelOverlay.innerHTML = '';
+    if (this.labelRenderer?.domElement) this.labelRenderer.domElement.innerHTML = '';
     this.layerLabelEls = [];
+  }
+
+  createNodeLabel(meta, position, isEndpointLayer) {
+    const div = document.createElement('div');
+    div.className = isEndpointLayer ? 'node-tag node-tag--pinned' : 'node-tag node-tag--hover';
+
+    const idSpan = document.createElement('span');
+    idSpan.className = 'tag-id';
+    idSpan.textContent = meta.id;
+
+    const textSpan = document.createElement('span');
+    textSpan.className = 'tag-label';
+    textSpan.textContent = meta.label;
+
+    const valSpan = document.createElement('span');
+    valSpan.className = 'tag-val';
+    valSpan.textContent = '';
+
+    div.append(idSpan, textSpan, valSpan);
+
+    const labelObj = new CSS2DObject(div);
+    labelObj.position.copy(position).add(new THREE.Vector3(0, 0.56, 0));
+    this.networkGroup.add(labelObj);
+    return { obj: labelObj, el: div, valEl: valSpan, isEndpointLayer };
   }
 
   _layoutLayerNodes(count, xPos) {
@@ -354,6 +394,8 @@ export class PredictiveScene {
 
       const layerMeshes = [];
       const layerSynList = [];
+      const layerTags = [];
+      const isEndpointLayer = l === 0 || l === layers.length - 1;
       for (let i = 0; i < layers[l]; i += 1) {
         const mat = new THREE.MeshStandardMaterial({
           color: COLOR_DORMANT.clone(),
@@ -371,12 +413,16 @@ export class PredictiveScene {
         mesh.add(shell);
         this.networkGroup.add(mesh);
 
+        const meta = network.getNodeMeta(l, i);
+        layerTags.push(this.createNodeLabel(meta, pts[i], isEndpointLayer));
+
         this.neuronMeshes.push(mesh);
         layerMeshes.push(mesh);
         layerSynList.push([]);
       }
       this.neuronGrid.push(layerMeshes);
       this.nodeSynapses.push(layerSynList);
+      this.nodeTagGrid.push(layerTags);
     }
 
     // Build curved synapses
@@ -508,6 +554,11 @@ export class PredictiveScene {
         mat.emissive.copy(this.tmpColor);
         mat.emissiveIntensity = 0.45 + norm * 1.15;
         mesh.userData.targetScale = 0.88 + norm * 0.38;
+
+        const tag = this.nodeTagGrid[l]?.[i];
+        if (tag?.valEl) {
+          tag.valEl.textContent = `${Math.round(Math.max(0, Math.min(1, val)) * 100)}%`;
+        }
       }
     }
 
@@ -639,6 +690,29 @@ export class PredictiveScene {
     } else {
       this.hoverRing.visible = false;
     }
+
+    this._syncNodeTags();
+  }
+
+  _syncNodeTags() {
+    for (let l = 0; l < this.nodeTagGrid.length; l += 1) {
+      for (let i = 0; i < this.nodeTagGrid[l].length; i += 1) {
+        const tag = this.nodeTagGrid[l][i];
+        const isSelected = this.selectedNode?.layerIndex === l && this.selectedNode?.nodeIndex === i;
+        const isHovered = this.hoveredNode?.layerIndex === l && this.hoveredNode?.nodeIndex === i;
+        const show = this.labelsVisible && (tag.isEndpointLayer || isSelected || isHovered);
+        tag.el.classList.toggle('is-visible', show);
+        tag.el.classList.toggle('is-focused', isSelected || isHovered);
+      }
+    }
+  }
+
+  setLabelsVisible(enabled) {
+    this.labelsVisible = Boolean(enabled);
+    this._syncNodeTags();
+    if (this.labelOverlay) {
+      this.labelOverlay.style.display = this.labelsVisible ? 'block' : 'none';
+    }
   }
 
   setAutoRotate(enabled) {
@@ -747,6 +821,10 @@ export class PredictiveScene {
       this.renderer.render(this.scene, this.camera);
     }
 
+    if (this.labelRenderer) {
+      this.labelRenderer.render(this.scene, this.camera);
+    }
+
     this._updateFloatingLabels();
   }
 
@@ -755,6 +833,7 @@ export class PredictiveScene {
     if (this._rafId) cancelAnimationFrame(this._rafId);
     this.resizeObserver?.disconnect();
     this._clearNetwork();
+    this.labelRenderer?.domElement?.remove();
     this.controls.dispose();
     this.renderer.dispose();
   }

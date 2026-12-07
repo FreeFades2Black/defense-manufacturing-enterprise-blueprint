@@ -409,6 +409,71 @@
       backdrop-filter: blur(6px);
       transition: opacity 0.15s ease;
     }
+    /* Three.js CSS2DRenderer 3D Node Tags */
+    .node-tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 2px 7px;
+      border-radius: 999px;
+      background: rgba(7, 13, 24, 0.86);
+      border: 1px solid rgba(56, 189, 248, 0.32);
+      color: #e2e8f0;
+      font-size: 0.66rem;
+      font-weight: 600;
+      white-space: nowrap;
+      pointer-events: none;
+      backdrop-filter: blur(5px);
+      opacity: 0;
+      transition: opacity 0.16s ease, border-color 0.16s ease;
+    }
+    .node-tag.is-visible { opacity: 0.94; }
+    .node-tag.is-focused {
+      opacity: 1;
+      border-color: #38bdf8;
+      box-shadow: 0 0 12px rgba(56, 189, 248, 0.35);
+    }
+    .node-tag .tag-id {
+      color: #38bdf8;
+      font-weight: 700;
+    }
+    .node-tag .tag-val {
+      color: #94a3b8;
+      font-variant-numeric: tabular-nums;
+    }
+    .pred-impact-card {
+      background: rgba(56, 189, 248, 0.08);
+      border: 1px solid rgba(56, 189, 248, 0.3);
+      border-left: 3px solid var(--accent);
+      border-radius: 6px;
+      padding: 10px 11px;
+      margin-top: 8px;
+    }
+    .pred-impact-eyebrow {
+      font-size: 0.68rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--accent);
+      margin-bottom: 4px;
+    }
+    .pred-impact-role {
+      font-size: 0.74rem;
+      color: #bae6fd;
+      margin-bottom: 5px;
+    }
+    .pred-impact-why {
+      font-size: 0.78rem;
+      color: var(--text);
+      line-height: 1.45;
+    }
+    .pred-driver-summary {
+      font-size: 0.72rem;
+      color: var(--muted);
+      margin-top: 6px;
+      padding-top: 6px;
+      border-top: 1px solid rgba(56, 189, 248, 0.18);
+    }
     .pred-legend {
       display: flex;
       justify-content: space-between;
@@ -742,6 +807,7 @@
         <button class="ops-btn" id="pred-btn-step" type="button" title="Trigger single risk cascade (Space)">Step Pulse</button>
         <button class="ops-btn secondary on" id="pred-btn-continuous" type="button">Auto-Pulse: ON</button>
         <button class="ops-btn secondary on" id="pred-btn-rotate" type="button">Auto-Rotate: ON</button>
+        <button class="ops-btn secondary on" id="pred-btn-labels" type="button">3D Labels: ON</button>
         <button class="ops-btn secondary" id="pred-btn-reset" type="button">Reset View</button>
       </div>
     </div>
@@ -813,11 +879,18 @@
       <div id="pred-inspector-detail">
         <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
           <code id="pred-node-id" style="color:var(--accent);font-weight:700;">IA.L2-3.5.3</code>
-          <span id="pred-node-layer" style="font-size:0.74rem;color:var(--muted);">NIST 800-171 &amp; Subsystems</span>
+          <span id="pred-node-layer" style="font-size:0.74rem;color:var(--muted);">NIST 800-171 Control Families</span>
         </div>
-        <div id="pred-node-label" style="font-size:1rem;font-weight:700;margin-top:4px;">IA Phishing-Resistant MFA (5-pt)</div>
-        <p id="pred-node-detail" style="font-size:0.78rem;color:var(--muted);margin-top:4px;"></p>
-        <div style="font-size:0.72rem;color:var(--muted);margin-top:6px;">
+        <div id="pred-node-label" style="font-size:1rem;font-weight:700;margin-top:4px;">Phishing-Resistant MFA (5-pt)</div>
+
+        <div class="pred-impact-card">
+          <div class="pred-impact-eyebrow">Impact &amp; Operational Meaning</div>
+          <div id="pred-node-role" class="pred-impact-role">Control Family &middot; Live Activation: 0.705</div>
+          <p id="pred-node-why" class="pred-impact-why"></p>
+          <div id="pred-driver-summary" class="pred-driver-summary"></div>
+        </div>
+
+        <div style="font-size:0.72rem;color:var(--muted);margin-top:8px;">
           Artifact: <code id="pred-node-artifact" style="word-break:break-all;">—</code>
         </div>
 
