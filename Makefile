@@ -23,6 +23,7 @@ pipeline: ## Run Module 02 Medallion Lakehouse (--source $(SOURCE)), Module 03 g
 	$(PYTHON) 03-policy-as-code-governance/generate_security_dossier.py
 	$(PYTHON) 03-policy-as-code-governance/evaluate_finops_gate.py
 	$(PYTHON) scripts/export_live_telemetry.py
+	$(PYTHON) scripts/export_predictive_topology.py
 
 relay: ## Validate Module 05 Zero-Trust Workflow Orchestration Relay Compose manifest
 	docker compose -f 05-workflow-orchestration-relay/docker-compose.yml config --quiet

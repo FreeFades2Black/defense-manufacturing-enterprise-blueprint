@@ -52,6 +52,11 @@ jobs:
             --run-id "${{ github.run_id }}" \
             --commit-sha "${{ github.sha }}" \
             --gate-status "PASSING"
+          .venv/bin/python scripts/export_predictive_topology.py \
+            --output docs/data/predictive_topology.json \
+            --run-id "${{ github.run_id }}" \
+            --commit-sha "${{ github.sha }}" \
+            --gate-status "PASSING"
 
       - name: Verify Sanitization Before Publishing
         run: .venv/bin/python scripts/verify_sanitization.py
@@ -61,11 +66,17 @@ jobs:
           rm -rf _site
           mkdir -p _site/data
           cp docs/index.html _site/index.html
+          if [ -d docs/js ]; then
+            cp -r docs/js _site/js
+          fi
           if [ -f data/gold/dashboard-data.json ]; then
             cp data/gold/dashboard-data.json _site/data/dashboard-data.json
           fi
           if [ -f docs/data/live-telemetry.json ]; then
             cp docs/data/live-telemetry.json _site/data/live-telemetry.json
+          fi
+          if [ -f docs/data/predictive_topology.json ]; then
+            cp docs/data/predictive_topology.json _site/data/predictive_topology.json
           fi
 
       - name: Setup Pages

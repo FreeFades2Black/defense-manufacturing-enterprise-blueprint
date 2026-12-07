@@ -1,0 +1,557 @@
+{
+  "schema_version": "1.0",
+  "timestamp": "2026-12-07T21:39:39Z",
+  "source": "enclave-cui-prod-reconciliation",
+  "enclave_boundary": "enclave-cui-prod",
+  "site_identifier": "site-mfg-01",
+  "domain_fqdn": "example-mfg.local",
+  "activation": "sigmoid",
+  "ci_run_metadata": {
+    "run_id": "local-baseline",
+    "commit_sha": "0000000",
+    "gate_status": "PASSING"
+  },
+  "layers": [
+    4,
+    6,
+    4,
+    3
+  ],
+  "layer_labels": [
+    "Telemetry Inputs",
+    "NIST 800-171 & Subsystems",
+    "Risk Propagation",
+    "Predictive Outcomes"
+  ],
+  "node_labels": [
+    [
+      {
+        "id": "SIG-IAC",
+        "label": "IaC / OPA Gate Health",
+        "nist": "3.4.2",
+        "artifact": "03-policy-as-code-governance/policies/cmmc_enclave_guardrails.rego",
+        "detail": "Layer 1 declarative Terraform, DSC, and OPA/Rego policy pass rate."
+      },
+      {
+        "id": "SIG-POAM",
+        "label": "POA&M Aging Pressure",
+        "nist": "3.12.2",
+        "artifact": "data/gold/security_compliance_dossier.json",
+        "detail": "Normalized pressure from active 180-day CMMC Level 2 POA&M remediation items."
+      },
+      {
+        "id": "SIG-CMDB",
+        "label": "CMDB & Enclave Drift",
+        "nist": "3.4.1",
+        "artifact": "data/gold/medallion_gold_summary.json",
+        "detail": "ServiceNow MID Server orphan CI ratio and configuration baseline drift."
+      },
+      {
+        "id": "SIG-ITSM",
+        "label": "ITSM / ERP Queue Drag",
+        "nist": "3.12.3",
+        "artifact": "data/gold/gold_pareto_bottlenecks.csv",
+        "detail": "90-day multi-hop ticket handoff drag and ERP/PLM cutover queue load."
+      }
+    ],
+    [
+      {
+        "id": "AC.L2-3.1.1",
+        "label": "AC Access Control (5-pt)",
+        "nist": "3.1.1",
+        "artifact": "01-cmmc-enclave-iac/identity_conditional_access.tf",
+        "detail": "DFARS 5-point control family governing CUI access authorization and least privilege."
+      },
+      {
+        "id": "IA.L2-3.5.3",
+        "label": "IA Phishing-Resistant MFA (5-pt)",
+        "nist": "3.5.3",
+        "artifact": "01-cmmc-enclave-iac/identity_conditional_access.tf",
+        "detail": "DFARS 5-point control family enforcing FIDO2/PIV MFA for enclave-cui-prod."
+      },
+      {
+        "id": "CM.L2-3.4.2",
+        "label": "CM Baseline Config (3-pt)",
+        "nist": "3.4.2",
+        "artifact": "01-cmmc-enclave-iac/powershell/EnclaveServerBaselineDSC.ps1",
+        "detail": "DFARS 3-point control family enforcing DSC server baselines and CMDB tagging."
+      },
+      {
+        "id": "AU.L2-3.3.1",
+        "label": "AU Immutable Audit (3-pt)",
+        "nist": "3.3.1",
+        "artifact": "01-cmmc-enclave-iac/main.tf",
+        "detail": "DFARS 3-point control family ensuring 365-day SIEM retention and log review."
+      },
+      {
+        "id": "SC.L2-3.13.1",
+        "label": "SC Boundary & FIPS Crypto (5-pt)",
+        "nist": "3.13.1",
+        "artifact": "01-cmmc-enclave-iac/network_enclave.tf",
+        "detail": "DFARS 5-point boundary micro-segmentation (198.51.100.0/24) and FIPS 140-2/3 HSM."
+      },
+      {
+        "id": "OPS-CUTOVER",
+        "label": "ERP / PLM Cutover Readiness",
+        "nist": "3.8.9",
+        "artifact": "04-program-command-gateway/metrics_engine.py",
+        "detail": "site-mfg-01 ERP and PLM cutover gate stability, rollback readiness, and SPI health."
+      }
+    ],
+    [
+      {
+        "id": "PROP-SPRS",
+        "label": "SPRS Deduction Vector",
+        "nist": "3.12.1",
+        "artifact": "data/gold/SECURITY_COMPLIANCE_DOSSIER.md",
+        "detail": "Aggregates 1-, 3-, and 5-point DFARS deductions across NIST 800-171 control families."
+      },
+      {
+        "id": "PROP-CUI",
+        "label": "CUI Boundary Risk",
+        "nist": "3.13.8",
+        "artifact": "01-cmmc-enclave-iac/keyvault_tls.tf",
+        "detail": "Multi-factor identity, cryptographic, and enclave network anomaly correlation."
+      },
+      {
+        "id": "PROP-SCHED",
+        "label": "Cutover Bottleneck Propagation",
+        "nist": "3.4.3",
+        "artifact": "data/gold/dashboard-data.json",
+        "detail": "Translates multi-hop ITSM routing and CMDB gaps into site-mfg-01 schedule variance."
+      },
+      {
+        "id": "PROP-FINOPS",
+        "label": "FinOps & Rework Exposure",
+        "nist": "3.12.3",
+        "artifact": "data/gold/finops_infracost_gate.json",
+        "detail": "Combines Infracost budget headroom with compliance remediation and rework cost pressure."
+      }
+    ],
+    [
+      {
+        "id": "OUT-SPRS",
+        "label": "SPRS Threshold Breach Risk",
+        "nist": "3.12.1",
+        "artifact": "data/gold/security_compliance_dossier.json",
+        "detail": "Predicted probability of falling below the 88/110 CMMC Level 2 conditional threshold."
+      },
+      {
+        "id": "OUT-POAM",
+        "label": "180-Day POA&M Expiry Risk",
+        "nist": "3.12.2",
+        "artifact": "docs/index.html#tab-raid",
+        "detail": "Predicted likelihood of open POA&M items exceeding the 180-day conditional closure window."
+      },
+      {
+        "id": "OUT-SCHED",
+        "label": "ERP Cutover Schedule Slip",
+        "nist": "3.4.3",
+        "artifact": "data/gold/dashboard-data.json",
+        "detail": "Predicted probability of site-mfg-01 ERP/PLM production cutover schedule slippage."
+      }
+    ]
+  ],
+  "weights": [
+    [
+      [
+        2.2,
+        -1.95,
+        -0.75,
+        -0.25
+      ],
+      [
+        2.1,
+        -1.85,
+        -0.5,
+        -0.2
+      ],
+      [
+        1.55,
+        -1.05,
+        -1.95,
+        -0.55
+      ],
+      [
+        1.7,
+        -1.25,
+        -0.85,
+        -0.4
+      ],
+      [
+        2.3,
+        -1.45,
+        -1.05,
+        -0.25
+      ],
+      [
+        0.75,
+        -0.45,
+        -1.45,
+        -2.25
+      ]
+    ],
+    [
+      [
+        -1.85,
+        -1.75,
+        -1.05,
+        -0.9,
+        -1.65,
+        -0.25
+      ],
+      [
+        -1.6,
+        -1.8,
+        -0.65,
+        -0.8,
+        -1.95,
+        -0.2
+      ],
+      [
+        -0.35,
+        -0.25,
+        -1.1,
+        -0.3,
+        -0.45,
+        -2.2
+      ],
+      [
+        -0.45,
+        -0.35,
+        -0.85,
+        -0.4,
+        -0.65,
+        -1.75
+      ]
+    ],
+    [
+      [
+        3.1,
+        1.85,
+        0.35,
+        0.45
+      ],
+      [
+        2.55,
+        1.35,
+        0.9,
+        1.1
+      ],
+      [
+        0.35,
+        0.4,
+        3.15,
+        2.05
+      ]
+    ]
+  ],
+  "biases": [
+    [
+      0.0,
+      0.0,
+      0.0,
+      0.0
+    ],
+    [
+      0.2,
+      0.25,
+      0.35,
+      0.25,
+      0.2,
+      0.95
+    ],
+    [
+      3.85,
+      3.65,
+      2.55,
+      2.35
+    ],
+    [
+      -2.85,
+      -2.65,
+      -2.75
+    ]
+  ],
+  "inputs": [
+    1.0,
+    0.2667,
+    0.2333,
+    0.5547
+  ],
+  "activations": [
+    [
+      1.0,
+      0.2667,
+      0.2333,
+      0.5547
+    ],
+    [
+      0.8273,
+      0.836,
+      0.7026,
+      0.7679,
+      0.8494,
+      0.4984
+    ],
+    [
+      0.1092,
+      0.1186,
+      0.394,
+      0.3444
+    ],
+    [
+      0.1193,
+      0.1857,
+      0.328
+    ]
+  ],
+  "metrics": {
+    "iac_gate_pct": 100.0,
+    "enclave_readiness_pct": 96.4,
+    "active_poams": 4,
+    "orphan_cis": 28,
+    "spi": 0.98,
+    "finops_delta_pct": 4.69
+  },
+  "default_scenario": "baseline",
+  "scenarios": {
+    "baseline": {
+      "key": "baseline",
+      "name": "Baseline Enclave (100% IaC / 96.4% Live)",
+      "badge": "RECONCILED BASELINE",
+      "description": "Live reconciled posture for enclave-cui-prod: IaC gate 100.0%, 106/110 NIST 800-171 controls verified (4 active POA&Ms), CPI 1.03, SPI 0.98.",
+      "inputs": [
+        1.0,
+        0.2667,
+        0.2333,
+        0.5547
+      ],
+      "activations": [
+        [
+          1.0,
+          0.2667,
+          0.2333,
+          0.5547
+        ],
+        [
+          0.8273,
+          0.836,
+          0.7026,
+          0.7679,
+          0.8494,
+          0.4984
+        ],
+        [
+          0.1092,
+          0.1186,
+          0.394,
+          0.3444
+        ],
+        [
+          0.1193,
+          0.1857,
+          0.328
+        ]
+      ],
+      "pre_activations": [
+        [
+          1.0,
+          0.2667,
+          0.2333,
+          0.5547
+        ],
+        [
+          1.5663,
+          1.629,
+          0.8599,
+          1.1964,
+          1.7296,
+          -0.0064
+        ],
+        [
+          -2.0985,
+          -2.0055,
+          -0.4305,
+          -0.6436
+        ],
+        [
+          -1.9992,
+          -1.478,
+          -0.7172
+        ]
+      ],
+      "predicted_outcomes": {
+        "sprs_breach_risk_pct": 11.9,
+        "poam_expiry_risk_pct": 18.6,
+        "schedule_slip_risk_pct": 32.8
+      },
+      "metrics": {
+        "iac_gate_pct": 100.0,
+        "enclave_readiness_pct": 96.4,
+        "active_poams": 4,
+        "orphan_cis": 28,
+        "spi": 0.98,
+        "finops_delta_pct": 4.69
+      }
+    },
+    "control_drift": {
+      "key": "control_drift",
+      "name": "5-Point Control Drift (POA&M Breach Simulation)",
+      "badge": "DRIFT SIMULATION",
+      "description": "Simulates unpatched enclave drift and a 5-point Access Control / MFA policy regression elevating SPRS 110->88 threshold breach and 180-day POA&M expiry risk.",
+      "inputs": [
+        0.62,
+        0.88,
+        0.74,
+        0.56
+      ],
+      "activations": [
+        [
+          0.62,
+          0.88,
+          0.74,
+          0.56
+        ],
+        [
+          0.3001,
+          0.364,
+          0.2036,
+          0.3432,
+          0.3619,
+          0.2118
+        ],
+        [
+          0.8153,
+          0.7957,
+          0.8019,
+          0.7634
+        ],
+        [
+          0.8549,
+          0.8874,
+          0.8749
+        ]
+      ],
+      "pre_activations": [
+        [
+          0.62,
+          0.88,
+          0.74,
+          0.56
+        ],
+        [
+          -0.847,
+          -0.558,
+          -1.364,
+          -0.649,
+          -0.567,
+          -1.314
+        ],
+        [
+          1.4851,
+          1.3597,
+          1.3982,
+          1.1713
+        ],
+        [
+          1.7737,
+          2.0647,
+          1.9446
+        ]
+      ],
+      "predicted_outcomes": {
+        "sprs_breach_risk_pct": 85.5,
+        "poam_expiry_risk_pct": 88.7,
+        "schedule_slip_risk_pct": 87.5
+      },
+      "metrics": {
+        "iac_gate_pct": 62.0,
+        "enclave_readiness_pct": 81.8,
+        "active_poams": 13,
+        "orphan_cis": 64,
+        "spi": 0.93,
+        "finops_delta_pct": 7.9
+      }
+    },
+    "supply_chain_bottleneck": {
+      "key": "supply_chain_bottleneck",
+      "name": "ERP / Manufacturing Cutover Bottleneck",
+      "badge": "SCHEDULE STRESS",
+      "description": "Simulates surging multi-hop ServiceNow ERP/PLM tickets and site-mfg-01 CMDB traceability drift propagating into production cutover slippage and rework exposure.",
+      "inputs": [
+        0.94,
+        0.42,
+        0.84,
+        0.93
+      ],
+      "activations": [
+        [
+          0.94,
+          0.42,
+          0.84,
+          0.93
+        ],
+        [
+          0.6426,
+          0.6987,
+          0.3136,
+          0.559,
+          0.6544,
+          0.1365
+        ],
+        [
+          0.3757,
+          0.3566,
+          0.7394,
+          0.6597
+        ],
+        [
+          0.3846,
+          0.545,
+          0.7695
+        ]
+      ],
+      "pre_activations": [
+        [
+          0.94,
+          0.42,
+          0.84,
+          0.93
+        ],
+        [
+          0.5865,
+          0.841,
+          -0.7835,
+          0.237,
+          0.6385,
+          -1.8445
+        ],
+        [
+          -0.5078,
+          -0.5902,
+          1.043,
+          0.6619
+        ],
+        [
+          -0.47,
+          0.1806,
+          1.2056
+        ]
+      ],
+      "predicted_outcomes": {
+        "sprs_breach_risk_pct": 38.5,
+        "poam_expiry_risk_pct": 54.5,
+        "schedule_slip_risk_pct": 77.0
+      },
+      "metrics": {
+        "iac_gate_pct": 94.0,
+        "enclave_readiness_pct": 92.7,
+        "active_poams": 6,
+        "orphan_cis": 78,
+        "spi": 0.87,
+        "finops_delta_pct": 9.4
+      }
+    }
+  }
+}

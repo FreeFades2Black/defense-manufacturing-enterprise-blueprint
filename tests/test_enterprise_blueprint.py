@@ -184,3 +184,51 @@ def test_github_pages_dashboard_data_reconciliation() -> None:
     assert len(payload["complianceRows"]) == 4
     assert len(payload["enclaveReadiness"]["labels"]) == 6
     assert len(payload["raidRegister"]) == 5
+
+
+def test_predictive_topology_export_and_3d_gateway_tab(tmp_path: Path) -> None:
+    exporter = _load_module("export_predictive_topology", "scripts/export_predictive_topology.py")
+    out_file = tmp_path / "predictive_topology.json"
+    payload = exporter.export_predictive_topology(
+        output_path=out_file,
+        run_id="777001",
+        commit_sha="1234567abcdef",
+        gate_status="PASSING",
+    )
+
+    assert out_file.is_file()
+    disk = json.loads(out_file.read_text(encoding="utf-8"))
+    assert disk["enclave_boundary"] == "enclave-cui-prod"
+    assert disk["site_identifier"] == "site-mfg-01"
+    assert disk["layers"] == [4, 6, 4, 3]
+    assert len(disk["layer_labels"]) == 4
+    assert [len(layer) for layer in disk["node_labels"]] == [4, 6, 4, 3]
+    assert len(disk["weights"]) == 3
+    assert disk["ci_run_metadata"]["commit_sha"] == "1234567"
+
+    # Verify scenarios are calibrated and monotonic with domain risk
+    scenarios = payload["scenarios"]
+    assert set(scenarios.keys()) == {"baseline", "control_drift", "supply_chain_bottleneck"}
+    base_out = scenarios["baseline"]["predicted_outcomes"]
+    drift_out = scenarios["control_drift"]["predicted_outcomes"]
+    bottle_out = scenarios["supply_chain_bottleneck"]["predicted_outcomes"]
+    assert drift_out["sprs_breach_risk_pct"] > base_out["sprs_breach_risk_pct"] + 40.0
+    assert bottle_out["schedule_slip_risk_pct"] > base_out["schedule_slip_risk_pct"] + 30.0
+    assert scenarios["baseline"]["metrics"]["iac_gate_pct"] == 100.0
+    assert scenarios["baseline"]["metrics"]["enclave_readiness_pct"] == 96.4
+
+    # Verify committed static artifact, JS modules, HTML tab, and Pages staging
+    assert (REPO_ROOT / "docs" / "data" / "predictive_topology.json").is_file()
+    for js_file in ("predictive_network.js", "predictive_scene.js", "predictive_gateway.js"):
+        assert (REPO_ROOT / "docs" / "js" / js_file).is_file()
+
+    index_html = (REPO_ROOT / "docs" / "index.html").read_text(encoding="utf-8")
+    assert 'data-tab="predictive"' in index_html
+    assert 'data-summary-view="executive-predictive"' in index_html
+    assert "./data/predictive_topology.json" in index_html
+    assert "./js/predictive_gateway.js" in index_html
+
+    pages_yml = (REPO_ROOT / ".github" / "workflows" / "pages.yml").read_text(encoding="utf-8")
+    assert "export_predictive_topology.py" in pages_yml
+    assert "predictive_topology.json" in pages_yml
+    assert "cp -r docs/js _site/js" in pages_yml
