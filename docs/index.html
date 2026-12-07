@@ -552,6 +552,8 @@
       cursor: pointer;
     }
     .pred-syn-row:hover { border-color: var(--accent); }
+    .pred-syn-row.is-top { border-left: 3px solid var(--accent); }
+    .pred-syn-row.is-dim { opacity: 0.55; }
     .pred-syn-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .pred-syn-weight { font-weight: 700; white-space: nowrap; }
     .pred-syn-weight.pos { color: var(--accent); }
@@ -808,6 +810,7 @@
         <button class="ops-btn secondary on" id="pred-btn-continuous" type="button">Auto-Pulse: ON</button>
         <button class="ops-btn secondary on" id="pred-btn-rotate" type="button">Auto-Rotate: ON</button>
         <button class="ops-btn secondary on" id="pred-btn-labels" type="button">3D Labels: ON</button>
+        <button class="ops-btn secondary on" id="pred-btn-topk" type="button" title="Cycle Top-K isolated synapse paths">Focus: Top 3</button>
         <button class="ops-btn secondary" id="pred-btn-reset" type="button">Reset View</button>
       </div>
     </div>
@@ -859,7 +862,7 @@
           <span style="margin-right:12px;"><span class="pred-dot" style="background:#ff3b82;"></span>Inhibitory / Risk Weight</span>
           <span><span class="pred-dot" style="background:#10b981;"></span>Nominal Outcome</span>
         </div>
-        <div>Drag to orbit &middot; Scroll to zoom &middot; Click any sphere to inspect &middot; Space to pulse</div>
+        <div>Drag to orbit &middot; Click sphere to isolate Top-K paths &middot; Esc to clear &middot; Space to pulse</div>
       </div>
     </div>
 

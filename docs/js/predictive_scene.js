@@ -38,6 +38,9 @@ export class PredictiveScene {
     this.bloomEnabled = true;
     this.labelsVisible = true;
     this.pulseSpeed = 1.0;
+    this.topK = 3;
+    this.focusedSynapseSet = null;
+    this.connectedNodeKeys = null;
 
     this.networkGroup = new THREE.Group();
     this.neuronMeshes = [];
@@ -205,7 +208,9 @@ export class PredictiveScene {
         this.hoveredNode = hitNode ? { layerIndex: hitNode.layerIndex, nodeIndex: hitNode.nodeIndex } : null;
         dom.style.cursor = this.hoveredNode ? 'pointer' : 'grab';
         this._syncReticles();
-        this._updateHighlightLines();
+        if (this.network) {
+          this.updateWeightsAndActivations(this.network);
+        }
         if (this.onNodeHover) {
           this.onNodeHover(this.hoveredNode, { x: e.clientX, y: e.clientY });
         }
@@ -229,16 +234,39 @@ export class PredictiveScene {
       this.raycaster.setFromCamera(this.pointerNDC, this.camera);
       const hits = this.raycaster.intersectObjects(this.neuronMeshes, false);
       const hitNode = hits.length > 0 ? hits[0].object.userData : null;
-      const nextSel = hitNode ? { layerIndex: hitNode.layerIndex, nodeIndex: hitNode.nodeIndex } : null;
-      this.setSelectedNode(nextSel);
-      if (this.onNodeSelect) this.onNodeSelect(nextSel);
+
+      if (hitNode) {
+        const isSameNode =
+          this.selectedNode &&
+          this.selectedNode.layerIndex === hitNode.layerIndex &&
+          this.selectedNode.nodeIndex === hitNode.nodeIndex;
+        if (isSameNode) {
+          this.clearSynapseHighlight();
+          if (this.onNodeSelect) this.onNodeSelect(null);
+        } else {
+          const ranked = this.highlightStrongestPaths(hitNode.layerIndex, hitNode.nodeIndex, this.topK);
+          if (this.onNodeSelect) {
+            this.onNodeSelect({
+              layerIndex: hitNode.layerIndex,
+              nodeIndex: hitNode.nodeIndex,
+              incoming: ranked.incoming,
+              outgoing: ranked.outgoing,
+            });
+          }
+        }
+      } else if (this.selectedNode) {
+        this.clearSynapseHighlight();
+        if (this.onNodeSelect) this.onNodeSelect(null);
+      }
     };
 
     this._onPointerLeave = () => {
       if (this.hoveredNode) {
         this.hoveredNode = null;
         this._syncReticles();
-        this._updateHighlightLines();
+        if (this.network) {
+          this.updateWeightsAndActivations(this.network);
+        }
         if (this.onNodeHover) this.onNodeHover(null, null);
       }
     };
@@ -498,6 +526,7 @@ export class PredictiveScene {
     this.resources.geometries.push(hlGeo);
     this.resources.materials.push(hlMat);
     this.highlightLines = new THREE.LineSegments(hlGeo, hlMat);
+    this.highlightLines.renderOrder = 10;
     this.networkGroup.add(this.highlightLines);
 
     // Pooled InstancedMesh for signal pulses
@@ -515,9 +544,57 @@ export class PredictiveScene {
     this._updateHighlightLines();
   }
 
+  _computeTopKFocus(layerIndex, nodeIndex, topK = this.topK) {
+    const incoming = [];
+    const outgoing = [];
+    const connected = this.nodeSynapses[layerIndex]?.[nodeIndex] || [];
+
+    for (const syn of connected) {
+      const weight = this.network?.weights[syn.layerIndex]?.[syn.to]?.[syn.from] ?? 0;
+      const entry = { syn, weight, absWeight: Math.abs(weight) };
+      if (syn.layerIndex === layerIndex - 1 && syn.to === nodeIndex) {
+        incoming.push(entry);
+      } else if (syn.layerIndex === layerIndex && syn.from === nodeIndex) {
+        outgoing.push(entry);
+      }
+    }
+
+    incoming.sort((a, b) => b.absWeight - a.absWeight);
+    outgoing.sort((a, b) => b.absWeight - a.absWeight);
+
+    const rankedIncoming = topK > 0 ? incoming.slice(0, topK) : incoming;
+    const rankedOutgoing = topK > 0 ? outgoing.slice(0, topK) : outgoing;
+
+    const activeSet = new Set();
+    const connectedKeys = new Set([`${layerIndex}:${nodeIndex}`]);
+
+    for (const item of [...rankedIncoming, ...rankedOutgoing]) {
+      activeSet.add(item.syn);
+      connectedKeys.add(`${item.syn.layerIndex}:${item.syn.from}`);
+      connectedKeys.add(`${item.syn.layerIndex + 1}:${item.syn.to}`);
+    }
+
+    return {
+      incoming: rankedIncoming.map((i) => i.syn),
+      outgoing: rankedOutgoing.map((o) => o.syn),
+      activeSet,
+      connectedKeys,
+    };
+  }
+
   updateWeightsAndActivations(network) {
     if (!network || !this.synapseLines) return;
     const lastLayer = network.layerSizes.length - 1;
+    const focus = this.selectedNode || this.hoveredNode;
+
+    if (focus) {
+      const computed = this._computeTopKFocus(focus.layerIndex, focus.nodeIndex, this.topK);
+      this.focusedSynapseSet = computed.activeSet;
+      this.connectedNodeKeys = computed.connectedKeys;
+    } else {
+      this.focusedSynapseSet = null;
+      this.connectedNodeKeys = null;
+    }
 
     for (let l = 0; l < network.layerSizes.length; l += 1) {
       for (let i = 0; i < network.layerSizes[l]; i += 1) {
@@ -550,10 +627,14 @@ export class PredictiveScene {
           }
         }
 
-        mat.color.copy(this.tmpColor).multiplyScalar(0.55);
+        const nodeKey = `${l}:${i}`;
+        const isConnected = !this.connectedNodeKeys || this.connectedNodeKeys.has(nodeKey);
+        mat.color.copy(this.tmpColor).multiplyScalar(isConnected ? 0.58 : 0.2);
         mat.emissive.copy(this.tmpColor);
-        mat.emissiveIntensity = 0.45 + norm * 1.15;
-        mesh.userData.targetScale = 0.88 + norm * 0.38;
+        mat.emissiveIntensity = this.connectedNodeKeys
+          ? (isConnected ? 1.55 : 0.15)
+          : (0.45 + norm * 1.15);
+        mesh.userData.targetScale = (0.88 + norm * 0.38) * (isConnected ? 1.0 : 0.85);
 
         const tag = this.nodeTagGrid[l]?.[i];
         if (tag?.valEl) {
@@ -564,13 +645,17 @@ export class PredictiveScene {
 
     const colorAttr = this.synapseLines.geometry.getAttribute('color');
     const arr = colorAttr.array;
-    const focus = this.selectedNode || this.hoveredNode;
-    const dimFactor = focus ? 0.25 : 1.0;
 
+    // Ghost unrelated synapses down to 0.04 when a node is focused
     for (const syn of this.synapses) {
       const w = network.weights[syn.layerIndex]?.[syn.to]?.[syn.from] ?? 0;
       const baseCol = w >= 0 ? COLOR_POS : COLOR_NEG;
-      const intensity = Math.min(1, 0.16 + Math.abs(w) * 0.38) * dimFactor;
+      let intensity;
+      if (this.focusedSynapseSet) {
+        intensity = this.focusedSynapseSet.has(syn) ? 0.0 : 0.04;
+      } else {
+        intensity = Math.min(1, 0.16 + Math.abs(w) * 0.38);
+      }
       const r = baseCol.r * intensity;
       const g = baseCol.g * intensity;
       const b = baseCol.b * intensity;
@@ -587,21 +672,22 @@ export class PredictiveScene {
 
   _updateHighlightLines() {
     if (!this.highlightLines || !this.network) return;
-    const focus = this.selectedNode || this.hoveredNode;
-    if (!focus) {
+    if (!this.focusedSynapseSet || this.focusedSynapseSet.size === 0) {
       this.highlightLines.geometry.setDrawRange(0, 0);
       return;
     }
 
-    const connected = this.nodeSynapses[focus.layerIndex]?.[focus.nodeIndex] || [];
     const posArr = this.highlightLines.geometry.getAttribute('position').array;
     const colArr = this.highlightLines.geometry.getAttribute('color').array;
 
+    const brightPos = new THREE.Color(0x00f5ff);
+    const brightNeg = new THREE.Color(0xff2a85);
+
     let writeVert = 0;
-    for (const syn of connected) {
+    for (const syn of this.focusedSynapseSet) {
       const w = this.network.weights[syn.layerIndex]?.[syn.to]?.[syn.from] ?? 0;
-      const col = w >= 0 ? COLOR_POS : COLOR_NEG;
-      const boost = Math.min(1.5, 0.65 + Math.abs(w) * 0.45);
+      const col = w >= 0 ? brightPos : brightNeg;
+      const boost = Math.min(1.85, 0.95 + Math.abs(w) * 0.45);
       for (let s = 0; s < SEGMENTS_PER_CURVE; s += 1) {
         const pA = syn.points[s];
         const pB = syn.points[s + 1];
@@ -643,16 +729,22 @@ export class PredictiveScene {
       synMap.set(`${syn.layerIndex}:${syn.from}:${syn.to}`, syn);
     }
 
+    const filterToFocused = Boolean(this.selectedNode && this.focusedSynapseSet);
+    const baseDelayOffset = filterToFocused && this.selectedNode.layerIndex > 0
+      ? (this.selectedNode.layerIndex - 1) * staggerSec
+      : 0;
+
     for (const sig of signals) {
       if (this.activePulses.length >= MAX_PULSES) break;
-      if (sig.strength < 0.08) continue;
+      if (!filterToFocused && sig.strength < 0.08) continue;
       const syn = synMap.get(`${sig.layerIndex}:${sig.from}:${sig.to}`);
       if (!syn) continue;
+      if (filterToFocused && !this.focusedSynapseSet.has(syn)) continue;
       this.activePulses.push({
         syn,
         signal: sig.signal,
-        strength: sig.strength,
-        delay: sig.layerIndex * staggerSec,
+        strength: Math.max(0.35, sig.strength),
+        delay: Math.max(0, sig.layerIndex * staggerSec - baseDelayOffset),
         duration: travelSec,
         age: 0,
         flared: false,
@@ -660,10 +752,36 @@ export class PredictiveScene {
     }
   }
 
-  setSelectedNode(nodeRef) {
-    this.selectedNode = nodeRef ? { layerIndex: nodeRef.layerIndex, nodeIndex: nodeRef.nodeIndex } : null;
+  highlightStrongestPaths(layerIndex, nodeIndex, topK = this.topK) {
+    this.topK = topK;
+    this.selectedNode = { layerIndex, nodeIndex };
+    const ranked = this._computeTopKFocus(layerIndex, nodeIndex, topK);
+    this.focusedSynapseSet = ranked.activeSet;
+    this.connectedNodeKeys = ranked.connectedKeys;
     this._syncReticles();
     if (this.network) this.updateWeightsAndActivations(this.network);
+    return ranked;
+  }
+
+  clearSynapseHighlight() {
+    this.selectedNode = null;
+    this.focusedSynapseSet = null;
+    this.connectedNodeKeys = null;
+    this._syncReticles();
+    if (this.network) this.updateWeightsAndActivations(this.network);
+  }
+
+  setTopK(topK) {
+    this.topK = Number(topK) || 0;
+    if (this.network) this.updateWeightsAndActivations(this.network);
+  }
+
+  setSelectedNode(nodeRef) {
+    if (nodeRef && typeof nodeRef.layerIndex === 'number' && typeof nodeRef.nodeIndex === 'number') {
+      this.highlightStrongestPaths(nodeRef.layerIndex, nodeRef.nodeIndex, this.topK);
+    } else {
+      this.clearSynapseHighlight();
+    }
   }
 
   _syncReticles() {

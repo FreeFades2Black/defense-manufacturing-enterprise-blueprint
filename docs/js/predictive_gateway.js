@@ -61,6 +61,7 @@ let continuousOn = true;
 let liveMode = false;
 let autoRotate = true;
 let labelsVisible = true;
+let focusTopK = 3;
 let lastLiveTimestamp = null;
 let selectedNode = null;
 let hoveredNode = null;
@@ -141,7 +142,10 @@ function renderNodeInspector() {
 
   emptyEl.style.display = 'none';
   detailEl.style.display = 'block';
-  if (badgeEl) badgeEl.textContent = selectedNode ? 'Pinned Node' : 'Hover Preview';
+  if (badgeEl) {
+    const kLabel = focusTopK > 0 ? `Top ${focusTopK} Paths` : 'All Paths';
+    badgeEl.textContent = selectedNode ? `Pinned · ${kLabel}` : `Preview · ${kLabel}`;
+  }
 
   $('pred-node-id').textContent = d.id;
   $('pred-node-label').textContent = d.label;
@@ -178,8 +182,9 @@ function renderNodeInspector() {
       return;
     }
     el.innerHTML = rows
-      .map((r) => {
+      .map((r, idx) => {
         const isPos = r.weight >= 0;
+        const isTop = focusTopK <= 0 || idx < focusTopK;
         const targetLayer = dir === 'in' ? r.fromLayer : r.toLayer;
         const targetIndex = dir === 'in' ? r.fromIndex : r.toIndex;
         const peerId = dir === 'in' ? r.fromId : r.toId;
@@ -187,7 +192,7 @@ function renderNodeInspector() {
         const signStr = r.weight >= 0 ? `+${r.weight.toFixed(2)}` : r.weight.toFixed(2);
         const arrow = dir === 'in' ? '←' : '→';
         return `
-          <button type="button" class="pred-syn-row" data-layer="${targetLayer}" data-node="${targetIndex}">
+          <button type="button" class="pred-syn-row ${isTop ? 'is-top' : 'is-dim'}" data-layer="${targetLayer}" data-node="${targetIndex}">
             <span class="pred-syn-name">${arrow} <code>${peerId}</code> ${peerLabel}</span>
             <span class="pred-syn-weight ${isPos ? 'pos' : 'neg'}">${signStr}</span>
           </button>
@@ -428,6 +433,15 @@ async function initPredictiveGateway() {
     scene.setLabelsVisible(labelsVisible);
   });
 
+  $('pred-btn-topk')?.addEventListener('click', (e) => {
+    const cycle = [3, 2, 0];
+    const nextIdx = (cycle.indexOf(focusTopK) + 1) % cycle.length;
+    focusTopK = cycle[nextIdx];
+    e.currentTarget.textContent = focusTopK > 0 ? `Focus: Top ${focusTopK}` : 'Focus: All';
+    scene.setTopK(focusTopK);
+    renderNodeInspector();
+  });
+
   $('pred-btn-reset')?.addEventListener('click', () => {
     scene.resetCamera();
   });
@@ -442,19 +456,30 @@ async function initPredictiveGateway() {
 
   $('pred-btn-unpin')?.addEventListener('click', () => {
     selectedNode = null;
-    scene.setSelectedNode(null);
+    scene.clearSynapseHighlight();
     renderNodeInspector();
   });
 
-  // Space triggers single-step risk cascade when Tab 4 is active
+  // Keyboard shortcuts when Tab 4 is active: Space (pulse), Esc (clear focus), R (reset camera)
   window.addEventListener('keydown', (e) => {
     const tabPanel = $('tab-predictive');
     if (!tabPanel?.classList.contains('active')) return;
     const tag = e.target?.tagName?.toUpperCase();
-    if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'BUTTON') return;
+    if (tag === 'INPUT' || tag === 'TEXTAREA') return;
+    if (e.key === 'Escape' && selectedNode) {
+      e.preventDefault();
+      selectedNode = null;
+      scene.clearSynapseHighlight();
+      renderNodeInspector();
+      return;
+    }
+    if (tag === 'BUTTON') return;
     if (e.code === 'Space') {
       e.preventDefault();
       applyScenario(activeScenarioKey, { jitter: true });
+    } else if (e.key.toLowerCase() === 'r' && !e.metaKey && !e.ctrlKey && !e.altKey) {
+      e.preventDefault();
+      scene.resetCamera();
     }
   });
 

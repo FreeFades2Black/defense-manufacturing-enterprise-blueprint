@@ -238,6 +238,12 @@ def test_predictive_topology_export_and_3d_gateway_tab(tmp_path: Path) -> None:
     scene_js = (REPO_ROOT / "docs" / "js" / "predictive_scene.js").read_text(encoding="utf-8")
     assert "CSS2DRenderer" in scene_js
     assert "CSS2DObject" in scene_js
+    assert "highlightStrongestPaths" in scene_js
+    assert "clearSynapseHighlight" in scene_js
+
+    gateway_js = (REPO_ROOT / "docs" / "js" / "predictive_gateway.js").read_text(encoding="utf-8")
+    assert "clearSynapseHighlight" in gateway_js
+    assert "Escape" in gateway_js
 
     pages_yml = (REPO_ROOT / ".github" / "workflows" / "pages.yml").read_text(encoding="utf-8")
     assert "export_predictive_topology.py" in pages_yml
