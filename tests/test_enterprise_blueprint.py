@@ -121,6 +121,18 @@ def test_cmmc_security_dossier_and_finops_gate() -> None:
     assert dossier_md_path.exists()
     dossier_md = dossier_md_path.read_text(encoding="utf-8")
     assert "Two-Tier CMMC Level 2 Compliance Reconciliation" in dossier_md
+    assert "Continuous-Monitoring Evidence Trail" in dossier_md
+
+    control_ids = {c["control_id"]: c["passed"] for c in dossier["control_verifications"]}
+    assert control_ids.get("3.12.1 / 3.12.3") is True
+    conmon = dossier["continuous_monitoring_evidence"]
+    assert "3.12.3" in conmon["primary_control"]
+    assert len(conmon["evidence_streams"]) >= 4
+    conmon_doc = REPO_ROOT / conmon["reference_guide"]
+    assert conmon_doc.is_file()
+    conmon_text = conmon_doc.read_text(encoding="utf-8")
+    assert "CA.L2-3.12.3" in conmon_text
+    assert "32 CFR Part 170" in conmon_text
 
     finops_mod = _load_module(
         "evaluate_finops_gate",

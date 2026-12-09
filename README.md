@@ -5,12 +5,13 @@
 [![Sanitization Gate](https://img.shields.io/badge/Sanitization_Gate-RFC--5737_Verified-8957e5?style=flat-square)](scripts/verify_sanitization.py)
 [![NIST SP 800-171 Rev 2](https://img.shields.io/badge/NIST_SP_800--171_Rev_2-110_Controls-003366?style=flat-square)](https://csrc.nist.gov/publications/detail/sp/800-171/rev-2/final)
 [![CMMC Level 2](https://img.shields.io/badge/CMMC_2.0-Level_2_(Advanced)-1f6feb?style=flat-square)](https://dodcio.defense.gov/CMMC/)
+[![Continuous Monitoring Evidence](https://img.shields.io/badge/NIST_800--171_3.12.3-Continuous_Monitoring_Evidence-0e8a16?style=flat-square)](docs/CONTINUOUS_MONITORING_EVIDENCE.md)
 [![Python 3.10+](https://img.shields.io/badge/Python-3.10%2B_%7C_PySpark-3776AB?style=flat-square)](pyproject.toml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-2ea043?style=flat-square)](LICENSE)
 
 ## Executive Summary
 
-Enterprise modernization inside a DoD-regulated manufacturing environment (**NIST SP 800-171 Rev 2 / CMMC Level 2**) fails when program governance and systems engineering operate in separate silos. This repository provides a vendor-neutral, strictly sanitized five-module closed-loop reference architecture and **Day-1 to Day-30 execution system** unifying **CMMC Level 2 Infrastructure-as-Code (Terraform + PowerShell DSC)**, **Bronze/Silver/Gold Medallion ITSM & CMDB telemetry (PySpark + Delta Lake)**, **Policy-as-Code compliance and FinOps gates (OPA/Rego + Infracost)**, a **Dual-Mode Executive & Operations Command Gateway (Streamlit / GitHub Pages)**, and a **Zero-Trust Workflow Orchestration Relay (loopback n8n + encrypted mesh proxy)** for ERP (IFS Cloud) and PLM (Aras Innovator) transformations.
+Enterprise modernization inside a DoD-regulated manufacturing environment (**NIST SP 800-171 Rev 2 / CMMC Level 2**) fails when program governance and systems engineering operate in separate silos—or when compliance relies on point-in-time audit screenshots that decay the day after a C3PAO assessment. This repository provides a vendor-neutral, strictly sanitized five-module closed-loop reference architecture and **Day-1 to Day-30 execution system** designed to generate **continuous, immutable CMMC / NIST SP 800-171 objective evidence** as an automatic byproduct of daily engineering—unifying **CMMC Level 2 Infrastructure-as-Code (Terraform + PowerShell DSC)**, **Bronze/Silver/Gold Medallion ITSM & CMDB telemetry (Databricks SDP + Unity Catalog / PySpark + Delta Lake)**, **Policy-as-Code compliance and FinOps gates (OPA/Rego + Infracost)**, a **Dual-Mode Executive & Operations Command Gateway (Streamlit / GitHub Pages)**, and a **Zero-Trust Workflow Orchestration Relay (loopback n8n + encrypted mesh proxy)** for ERP (IFS Cloud) and PLM (Aras Innovator) transformations.
 
 ---
 
@@ -79,6 +80,21 @@ Recent updates expand the blueprint from a batch analytical pipeline into a clos
 
 ---
 
+## Why Continuous-Monitoring Evidence Matters (`CMMC 2.0` / `NIST SP 800-171 3.12.3`)
+
+Under **32 CFR Part 170 (CMMC 2.0 Level 2)** and **NIST SP 800-171 Rev 2 `3.12.3` (`CA.L2-3.12.3`)**, compliance is not a one-time checkbox—defense manufacturers must continuously monitor control effectiveness, track 180-day POA&M closures (`3.12.2`), and sustain defensible objective evidence for **annual affirmation** and **NIST SP 800-171A (`Examine` / `Test`)** C3PAO reviews. Manual pre-audit evidence gathering leaves blind spots for configuration drift, expiring TLS certificates, and silent audit-log gaps.
+
+This blueprint turns every commit, pipeline run, and operational event into an **automated continuous-monitoring evidence stream** (full assessor traceability matrix and C3PAO export checklist in **[`docs/CONTINUOUS_MONITORING_EVIDENCE.md`](docs/CONTINUOUS_MONITORING_EVIDENCE.md)**):
+
+| Evidence Pillar | NIST SP 800-171 Controls | Automated Evidence Emitted | Continuous Cadence |
+| :--- | :--- | :--- | :--- |
+| **Preventive CI / Policy-as-Code Gate** | `3.1.22`, `3.4.3`, `3.12.1`, `3.12.3`, `3.13.1`, `3.13.11` | OPA/Rego policy checks, RFC-5737 sanitization audit, Infracost FinOps gate, and pytest verification logs (`.github/workflows/ci-compliance-gate.yml`) | Every push & pull request |
+| **Governed Lakehouse Lineage (Databricks SDP + UC)** | `3.3.1`, `3.3.2`, `3.4.1`, `3.11.1`, `3.12.3` | 10 governed `@dp.materialized_view` Delta tables in Unity Catalog (`workspace.defense_mfg`) with ACID history, column-level lineage, and `sys_audit` hop traceability | Every Databricks SDP pipeline update |
+| **Automated SSP / POA&M Security Dossier** | `3.12.1`, `3.12.2`, `3.12.3`, `3.12.4` | Timestamped UTC `SECURITY_COMPLIANCE_DOSSIER.md` + `.json` enforcing Two-Tier Reconciliation (`100.0%` Layer 1 IaC Gate vs. `96.4%` / `4` POA&Ms Layer 2 Enclave Posture) | Every `make pipeline` & CI run |
+| **Live Telemetry & Closed-Loop Remediation** | `3.4.2`, `3.11.2`, `3.12.2`, `3.12.3` | `docs/data/live-telemetry.json`, `docs/data/predictive_topology.json`, and loopback Module 05 n8n ServiceNow `sc_task` / POA&M escalation trails | Continuous CI webhook & relay heartbeats |
+
+---
+
 ## Proof of Quality: Sample Generated Compliance Dossier & Medallion Pareto Output
 
 Every push and pull request runs [`ci-compliance-gate.yml`](.github/workflows/ci-compliance-gate.yml) via `make bootstrap && make pipeline && make audit`. Expand the sections below (or view [`docs/SAMPLE_SECURITY_DOSSIER.md`](docs/SAMPLE_SECURITY_DOSSIER.md)) to inspect the actual deterministic outputs generated by the pipeline:
@@ -96,6 +112,7 @@ Generated automatically by [`03-policy-as-code-governance/generate_security_doss
 | `3.8.9` | Media Protection & Recovery | Locked immutable GeoRedundant Recovery Services Vault with public network access disabled | `01-cmmc-enclave-iac/main.tf` | ITIL 4 Service Continuity Mgmt / ERP & PLM Cutover Rollback Safety | **PASS** |
 | `3.13.1 / 3.13.6` | System & Communications Protection | Default-deny NSG micro-segmentation across RFC-5737 zones (`192.0.2.0/24`, `198.51.100.0/24`) | `01-cmmc-enclave-iac/network_enclave.tf` | ITIL 4 Infrastructure & Platform Mgmt / Enclave Boundary Isolation | **PASS** |
 | `3.13.8 / 3.13.11` | Cryptographic Protection | FIPS 140-2/3 HSM-backed Premium Key Vault, 4096-bit RSA-HSM TLS certs, and Windows FIPS policy | `01-cmmc-enclave-iac/keyvault_tls.tf` | PMI Technical Risk Mitigation / Zero Expired Cert Cutover Outages | **PASS** |
+| `3.12.1 / 3.12.3` | Security Assessment & Continuous Monitoring | Automated CI compliance gate, governed Databricks SDP Unity Catalog lineage, and C3PAO continuous-monitoring evidence traceability | `.github/workflows/ci-compliance-gate.yml, 02-itsm-medallion-telemetry/databricks/` | ITIL 4 Continual Improvement / C3PAO Objective Evidence & 32 CFR Part 170 Affirmation | **PASS** |
 
 </details>
 
@@ -165,6 +182,7 @@ Module 02 now ships a governed Databricks deployment alongside the local pandas 
 - **Pipeline:** `Defense Mfg ITSM Medallion` — serverless compute, Photon, ADVANCED edition, triggered mode (bills only while running)
 - **Raw source:** `defense_mfg.raw_files` Unity Catalog volume (same 90-day synthetic/CSV fixtures; `servicenow-api` adapter wiring planned for a later PR)
 - **Verified parity:** SDP dry run + full update passed with every gold table value identical to the local `data/gold/` CSV outputs (Pareto: 8 rows / handoff matrix: 15 rows / catalog automation: 5 rows; bronze row counts 450 / 1,378 / 120 / 300 / 300 / 120)
+- **Continuous-monitoring evidence role (`3.3.1`, `3.4.1`, `3.11.1`, `3.12.3`):** Unity Catalog provides automatic table/column lineage and least-privilege RBAC across `workspace.defense_mfg`, while Delta Lake ACID transaction history preserves an immutable, time-travel-queryable audit trail of ITSM queue friction and CMDB baseline health for C3PAO reviews (see [`docs/CONTINUOUS_MONITORING_EVIDENCE.md`](docs/CONTINUOUS_MONITORING_EVIDENCE.md))
 - **Not yet ported:** executive KPI summary JSON generation (`medallion_gold_summary.json` / `dashboard-data.json`); tracked for follow-up
 
 ---

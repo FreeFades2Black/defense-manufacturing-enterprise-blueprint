@@ -4,7 +4,8 @@ METADATA HEADER: ENGINEERING & GOVERNANCE ALIGNMENT
 Artifact:        docs/SHARED_RESPONSIBILITY_MATRIX.md
 Domain Scope:    site-mfg-01 | enclave-cui-prod | org-enterprise-it
 NIST SP 800-171: 3.1.1 (Access Control), 3.4.2 (Security Configuration),
-                 3.12.1 (Security Assessment), 3.13.1 (Boundary Protection)
+                 3.12.1 (Security Assessment), 3.12.3 (Continuous Monitoring),
+                 3.13.1 (Boundary Protection)
 ITIL 4 / PMI:    ITIL 4 Information Security Management & Service Level Mgmt |
                  PMI Governance RACI & Regulatory Compliance Alignment
 ================================================================================
@@ -30,5 +31,6 @@ This matrix establishes clear organizational accountability across **Corporate I
 | **Maintenance (MA)** | `3.7.1` / `3.7.2` | Controlled Maintenance & OS Patch Compliance Windows | I | C | R | **A** | `01-cmmc-enclave-iac/powershell/Invoke-EnclaveReadOnlyDiscovery.ps1` |
 | **Risk Assessment (RA)** | `3.11.1` / `3.11.2` | Continuous Vulnerability & Queue Bottleneck Telemetry | I | A | C | **R** | `02-itsm-medallion-telemetry/pipeline.py` |
 | **Security Assessment (CA)** | `3.12.1` / `3.12.4` | Automated SSP / POA&M Security Dossier Generation | I | A | I | **R** | `03-policy-as-code-governance/generate_security_dossier.py` |
+| **Security Assessment (CA)** | `3.12.3` | Continuous-Monitoring Objective Evidence (CI Gate + Databricks UC Lineage + Live Telemetry) | I | A | C | **R** | `docs/CONTINUOUS_MONITORING_EVIDENCE.md` |
 | **System & Comms Protection (SC)** | `3.13.1` / `3.13.8` / `3.13.11` | FIPS 140-2/3 Validated TLS 1.2/1.3 & Micro-Segmentation | C | A | C | **R** | `01-cmmc-enclave-iac/powershell/Test-TlsCertificateLifecycle.ps1` |
 | **Program & FinOps Governance** | `PMI-EVM` / `ITIL-4` | ERP/PLM Cutover Readiness, CPI/SPI & Budget Guardrails | I | C | C | **R/A** | `04-program-command-gateway/app.py` |

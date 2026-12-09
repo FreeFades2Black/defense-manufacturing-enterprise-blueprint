@@ -30,6 +30,16 @@ flowchart LR
 3. **Gold Layer (`gold_*`)**:
    - Computes the **Pareto 80/20 Friction Ranking** (identifying the exact subcategories driving the majority of total MTTR hours and SLA breaches) and exports `data/gold/medallion_gold_summary.json` consumed directly by the [`04-program-command-gateway/`](../04-program-command-gateway/) control plane.
 
+## Databricks SDP + Unity Catalog (Continuous-Monitoring Evidence Store)
+
+In addition to local pandas execution, [`databricks/`](databricks/) deploys the exact same Bronze / Silver / Gold logic as a **Databricks Spark Declarative Pipeline (SDP)** publishing 10 `@dp.materialized_view` Delta tables to Unity Catalog (`workspace.defense_mfg`) from the `defense_mfg.raw_files` UC volume:
+
+- **Bronze (6):** `bronze_incident`, `bronze_sys_audit`, `bronze_cmdb_ci`, `bronze_sc_task`, `bronze_sc_req_item`, `bronze_change_request`
+- **Silver (1):** `silver_enriched_incidents`
+- **Gold (3):** `gold_sys_audit_handoff_matrix`, `gold_pareto_bottlenecks`, `gold_catalog_automation_candidates`
+
+Running Module 02 on Databricks with Unity Catalog elevates ITSM and CMDB analytics into **C3PAO-grade continuous-monitoring evidence** (`NIST SP 800-171 3.3.1, 3.4.1, 3.11.1, 3.12.3`): Unity Catalog captures end-to-end lineage and least-privilege access grants, while Delta Lake ACID transaction logs preserve an immutable, time-travel-queryable record of queue friction and CMDB baseline drift. See [`docs/CONTINUOUS_MONITORING_EVIDENCE.md`](../docs/CONTINUOUS_MONITORING_EVIDENCE.md) for the full assessor traceability matrix.
+
 ## Execution
 
 ```bash
