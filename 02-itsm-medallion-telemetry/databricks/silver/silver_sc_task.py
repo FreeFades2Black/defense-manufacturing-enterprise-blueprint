@@ -21,6 +21,10 @@ from pyspark.sql import functions as F
     name="silver_sc_task",
     comment="Silver: deduplicated, type-cast catalog tasks — one row per sc_task_number with clean metric types.",
 )
+@dp.expect_or_drop("sc_task_pk_not_null", "sc_task_number IS NOT NULL")
+@dp.expect_or_drop("valid_reassignment_count", "reassignment_count >= 0")
+@dp.expect_or_drop("valid_manual_approval_steps", "manual_approval_steps >= 0")
+@dp.expect_or_drop("valid_fulfillment_hours", "fulfillment_hours >= 0")
 def silver_sc_task():
     return (
         spark.read.table("bronze_sc_task")

@@ -21,6 +21,9 @@ from pyspark.sql import functions as F
     name="silver_sys_audit",
     comment="Silver: deduplicated, type-cast sys_audit transfer trail — one row per audit_sys_id with clean dwell/hop types.",
 )
+@dp.expect_or_drop("audit_pk_not_null", "audit_sys_id IS NOT NULL AND documentkey IS NOT NULL")
+@dp.expect_or_drop("valid_hop_sequence", "hop_sequence >= 1")
+@dp.expect_or_drop("valid_dwell_hours", "dwell_hours_before_transfer >= 0")
 def silver_sys_audit():
     return (
         spark.read.table("bronze_sys_audit")
