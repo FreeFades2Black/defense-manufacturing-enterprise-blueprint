@@ -6,7 +6,8 @@
 # ITIL 4 / PMI:    ITIL 4 Service Request Automation Potential | PMI Continual Improvement
 #
 # Databricks Gold layer: Catalog Task automation-potential summary grouped by
-# catalog item, category, and automation candidacy flag.
+# catalog item, category, and automation candidacy flag. Reads from
+# silver_sc_task (deduplicated, type-cast) — never directly from bronze.
 # Ported from 02-itsm-medallion-telemetry/pipeline.py (pandas -> PySpark).
 # ==============================================================================
 
@@ -20,7 +21,7 @@ from pyspark.sql import functions as F
 )
 def gold_catalog_automation_candidates():
     return (
-        spark.read.table("bronze_sc_task")
+        spark.read.table("silver_sc_task")
         .groupBy("catalog_item", "category", "automation_candidate")
         .agg(
             F.count("sc_task_number").alias("request_count"),
