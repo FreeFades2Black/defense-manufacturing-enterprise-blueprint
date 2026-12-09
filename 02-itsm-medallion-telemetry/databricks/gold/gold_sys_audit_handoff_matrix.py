@@ -6,7 +6,8 @@
 # ITIL 4 / PMI:    ITIL 4 Incident Management | PMI Queue Handoff Friction Analysis
 #
 # Databricks Gold layer: Queue Handoff Matrix — assignment-group transfer
-# counts and dwell hours lost per hop pair, from the sys_audit trail.
+# counts and dwell hours lost per hop pair, from the sys_audit trail. Reads
+# from silver_sys_audit (deduplicated, type-cast) — never directly from bronze.
 # Ported from 02-itsm-medallion-telemetry/pipeline.py (pandas -> PySpark).
 # ==============================================================================
 
@@ -20,7 +21,7 @@ from pyspark.sql import functions as F
 )
 def gold_sys_audit_handoff_matrix():
     return (
-        spark.read.table("bronze_sys_audit")
+        spark.read.table("silver_sys_audit")
         .groupBy("oldvalue", "newvalue")
         .agg(
             F.count("audit_sys_id").alias("transfer_count"),

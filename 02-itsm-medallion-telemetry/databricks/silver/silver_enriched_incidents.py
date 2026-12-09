@@ -6,8 +6,9 @@
 # ITIL 4 / PMI:    ITIL 4 Incident Management | PMI Week-1 Bottleneck Quantification
 #
 # Databricks Silver layer: enriches incident telemetry with CMDB CI metadata
-# and sys_audit verified hop counts / queue dwell hours. Flags multi-hop
-# "ping-pong" tickets (reassignment_count >= 3).
+# and sys_audit verified hop counts / queue dwell hours (audit rollup sourced
+# from silver_sys_audit, not bronze). Flags multi-hop "ping-pong" tickets
+# (reassignment_count >= 3).
 # Ported from 02-itsm-medallion-telemetry/pipeline.py (pandas -> PySpark).
 # ==============================================================================
 
@@ -28,7 +29,7 @@ def silver_enriched_incidents():
     )
 
     audit_hop_rollup = (
-        spark.read.table("bronze_sys_audit")
+        spark.read.table("silver_sys_audit")
         .groupBy("documentkey")
         .agg(
             F.count("audit_sys_id").alias("verified_audit_hops"),
