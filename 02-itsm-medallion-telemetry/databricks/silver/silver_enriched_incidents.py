@@ -20,10 +20,13 @@ from pyspark.sql import functions as F
     name="silver_enriched_incidents",
     comment="Silver: incidents enriched with CMDB metadata, verified audit hops, dwell hours, and ping-pong flag.",
 )
+@dp.expect_or_drop("incident_pk_not_null", "number IS NOT NULL")
+@dp.expect_or_drop("valid_mttr_hours", "mttr_hours > 0")
+@dp.expect("ping_pong_flag_consistent", "(reassignment_count >= 3) = is_ping_pong_ticket")
 def silver_enriched_incidents():
     incidents = spark.read.table("bronze_incident").alias("inc")
     cmdb = (
-        spark.read.table("bronze_cmdb_ci")
+        spark.read.table("silver_cmdb_ci")
         .select("ci_name", "is_orphan_ci", "mid_discovery_status", "os_patch_compliant")
         .alias("cmdb")
     )
