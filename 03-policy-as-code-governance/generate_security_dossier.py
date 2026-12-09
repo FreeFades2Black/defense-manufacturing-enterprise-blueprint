@@ -6,6 +6,7 @@ Artifact:        03-policy-as-code-governance/generate_security_dossier.py
 Domain Scope:    site-mfg-01 | enclave-cui-prod | org-enterprise-it
 NIST SP 800-171: 3.12.1 (Security Control Assessment),
                  3.12.2 (Plan of Action & Milestones / POA&M),
+                 3.12.3 (Continuous Monitoring Evidence),
                  3.12.4 (System Security Plan / SSP Evidence Generation)
 ITIL 4 / PMI:    ITIL 4 Information Security Mgmt & Change Enablement |
                  PMI Continuous Audit Readiness & Compliance Gate Sign-Off
@@ -37,6 +38,20 @@ def evaluate_iac_controls(iac_dir: Path = IAC_DIR) -> List[Dict[str, Any]]:
     id_tf = (iac_dir / "identity_conditional_access.tf").read_text(encoding="utf-8")
     kv_tf = (iac_dir / "keyvault_tls.tf").read_text(encoding="utf-8")
     dsc_ps1 = (iac_dir / "powershell" / "EnclaveServerBaselineDSC.ps1").read_text(encoding="utf-8")
+
+    ci_gate_path = REPO_ROOT / ".github" / "workflows" / "ci-compliance-gate.yml"
+    dbx_silver_path = (
+        REPO_ROOT / "02-itsm-medallion-telemetry" / "databricks" / "silver" / "silver_enriched_incidents.py"
+    )
+    dbx_gold_path = (
+        REPO_ROOT / "02-itsm-medallion-telemetry" / "databricks" / "gold" / "gold_pareto_bottlenecks.py"
+    )
+    conmon_doc_path = REPO_ROOT / "docs" / "CONTINUOUS_MONITORING_EVIDENCE.md"
+
+    ci_gate_text = ci_gate_path.read_text(encoding="utf-8") if ci_gate_path.is_file() else ""
+    dbx_silver_text = dbx_silver_path.read_text(encoding="utf-8") if dbx_silver_path.is_file() else ""
+    dbx_gold_text = dbx_gold_path.read_text(encoding="utf-8") if dbx_gold_path.is_file() else ""
+    conmon_doc_text = conmon_doc_path.read_text(encoding="utf-8") if conmon_doc_path.is_file() else ""
 
     checks = [
         {
@@ -110,6 +125,24 @@ def evaluate_iac_controls(iac_dir: Path = IAC_DIR) -> List[Dict[str, Any]]:
             ),
             "itil_pmi_outcome": "PMI Technical Risk Mitigation / Zero Expired Cert Cutover Outages",
         },
+        {
+            "control_id": "3.12.1 / 3.12.3",
+            "family": "Security Assessment & Continuous Monitoring",
+            "requirement": (
+                "Automated CI compliance gate, governed Databricks SDP Unity Catalog lineage, "
+                "and C3PAO continuous-monitoring evidence traceability"
+            ),
+            "artifact": ".github/workflows/ci-compliance-gate.yml, 02-itsm-medallion-telemetry/databricks/",
+            "passed": (
+                "make pipeline" in ci_gate_text
+                and "make audit" in ci_gate_text
+                and "@dp.materialized_view" in dbx_silver_text
+                and "@dp.materialized_view" in dbx_gold_text
+                and "3.12.3" in dbx_gold_text
+                and "CA.L2-3.12.3" in conmon_doc_text
+            ),
+            "itil_pmi_outcome": "ITIL 4 Continual Improvement / C3PAO Objective Evidence & 32 CFR Part 170 Affirmation",
+        },
     ]
     return checks
 
@@ -156,6 +189,34 @@ def generate_security_dossier(gold_dir: Path = GOLD_DIR) -> Dict[str, Any]:
                 "cmmc_status": "CONDITIONAL_READINESS",
             },
         },
+        "continuous_monitoring_evidence": {
+            "primary_control": "NIST SP 800-171 Rev 2 3.12.3 (CMMC CA.L2-3.12.3)",
+            "assessment_methods": ["Examine", "Test"],
+            "affirmation_framework": "32 CFR Part 170 Annual CMMC Level 2 Affirmation",
+            "evidence_streams": [
+                {
+                    "stream": "CI/CD Policy-as-Code & Sanitization Gate",
+                    "cadence": "Every push and pull request",
+                    "artifact": ".github/workflows/ci-compliance-gate.yml",
+                },
+                {
+                    "stream": "Databricks SDP + Unity Catalog Medallion Lineage",
+                    "cadence": "Triggered / scheduled serverless pipeline runs",
+                    "artifact": "02-itsm-medallion-telemetry/databricks/ (workspace.defense_mfg)",
+                },
+                {
+                    "stream": "Timestamped SSP / POA&M Security Dossier",
+                    "cadence": "Every pipeline execution (make pipeline)",
+                    "artifact": "data/gold/SECURITY_COMPLIANCE_DOSSIER.md",
+                },
+                {
+                    "stream": "Live Telemetry Heartbeats & Closed-Loop Remediation",
+                    "cadence": "Continuous webhook / CI event dispatch",
+                    "artifact": "docs/data/live-telemetry.json",
+                },
+            ],
+            "reference_guide": "docs/CONTINUOUS_MONITORING_EVIDENCE.md",
+        },
         "control_verifications": checks,
     }
 
@@ -188,6 +249,22 @@ def generate_security_dossier(gold_dir: Path = GOLD_DIR) -> Dict[str, Any]:
         status_badge = "PASS" if item["passed"] else "FAIL"
         md_lines.append(
             f"| `{item['control_id']}` | {item['family']} | {item['requirement']} | `{item['artifact']}` | {item['itil_pmi_outcome']} | **{status_badge}** |"
+        )
+
+    md_lines.extend(
+        [
+            "",
+            "## Continuous-Monitoring Evidence Trail (`NIST SP 800-171 3.12.3` / `CA.L2-3.12.3`)",
+            "",
+            "Rather than relying on decaying point-in-time audit screenshots, this repository generates continuous, machine-verifiable objective evidence supporting **NIST SP 800-171A (`Examine` / `Test`)** assessments and **32 CFR Part 170** annual affirmations (full traceability in `docs/CONTINUOUS_MONITORING_EVIDENCE.md`):",
+            "",
+            "| Evidence Stream | Collection Cadence | Verifiable Artifact |",
+            "| :--- | :--- | :--- |",
+        ]
+    )
+    for stream in dossier["continuous_monitoring_evidence"]["evidence_streams"]:
+        md_lines.append(
+            f"| **{stream['stream']}** | {stream['cadence']} | `{stream['artifact']}` |"
         )
 
     md_path = gold_dir / "SECURITY_COMPLIANCE_DOSSIER.md"
