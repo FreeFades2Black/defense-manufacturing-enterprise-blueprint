@@ -159,13 +159,30 @@ Module 02 now ships a governed Databricks deployment alongside the local pandas 
 | Layer | Datasets — published to Unity Catalog `workspace.defense_mfg` |
 | :--- | :--- |
 | Bronze (6) | `bronze_incident`, `bronze_sys_audit`, `bronze_cmdb_ci`, `bronze_sc_task`, `bronze_sc_req_item`, `bronze_change_request` |
-| Silver (1) | `silver_enriched_incidents` — CMDB CI join, sys_audit verified hop rollup, queue dwell hours, ping-pong flag (`reassignment_count >= 3`) |
-| Gold (3) | `gold_sys_audit_handoff_matrix`, `gold_pareto_bottlenecks` (80/20 cumulative MTTR friction), `gold_catalog_automation_candidates` |
+| Silver (6) | `silver_enriched_incidents` (CMDB join, verified audit hops, dwell hours, ping-pong flag), `silver_sys_audit`, `silver_sc_task`, `silver_sc_req_item`, `silver_change_request`, `silver_cmdb_ci` — each deduplicated by primary key and explicitly type-cast |
+| Gold (5) | `gold_sys_audit_handoff_matrix`, `gold_pareto_bottlenecks` (80/20 cumulative MTTR friction), `gold_catalog_automation_candidates`, `gold_executive_kpi_summary` (single-row 22-KPI executive summary), `gold_evm_program_metrics` (program CPI/SPI/CV/SV + CMMC L2 readiness score) |
 
 - **Pipeline:** `Defense Mfg ITSM Medallion` — serverless compute, Photon, ADVANCED edition, triggered mode (bills only while running)
 - **Raw source:** `defense_mfg.raw_files` Unity Catalog volume (same 90-day synthetic/CSV fixtures; `servicenow-api` adapter wiring planned for a later PR)
 - **Verified parity:** SDP dry run + full update passed with every gold table value identical to the local `data/gold/` CSV outputs (Pareto: 8 rows / handoff matrix: 15 rows / catalog automation: 5 rows; bronze row counts 450 / 1,378 / 120 / 300 / 300 / 120)
-- **Not yet ported:** executive KPI summary JSON generation (`medallion_gold_summary.json` / `dashboard-data.json`); tracked for follow-up
+- **Executive KPI parity:** `gold_executive_kpi_summary` and `gold_evm_program_metrics` reproduce the local `medallion_gold_summary.json` / `dashboard-data.json` values exactly — incident ping-pong rate 71.3%, SLA breach rate 77.3%, orphan CI rate 23.3%, CPI 1.03, SPI 0.98, CMMC readiness 96.4% (106/110 controls)
+
+#### Defense-Grade Data Quality Controls (NIST SP 800-171 / CMMC L2)
+
+Every Silver and Gold dataset carries **enforced SDP expectations** (`@dp.expect_or_drop` / `@dp.expect` / `@dp.expect_or_fail`), turning data cleaning into measurable, auditable controls. Violation counts per refresh are recorded in the pipeline event log — evidence for CMMC Level 2 continuous monitoring:
+
+| Cleaning Control | Constraint (per record) | Action | Governance Mapping |
+| :--- | :--- | :--- | :--- |
+| Primary-key integrity (all 6 silver datasets) | PK `IS NOT NULL` (`audit_sys_id`, `sc_task_number`, `ritm_number`, `chg_number`, `ci_sys_id`, incident `number`) | DROP | NIST 3.4.1 (CMDB baseline integrity) |
+| Duplicate suppression | `dropDuplicates` by primary key at the Silver gate | DROP | NIST 3.4.1 |
+| Audit trail validity | `hop_sequence >= 1`, `dwell_hours_before_transfer >= 0` | DROP | NIST 3.3.1 (audit record integrity) |
+| Metric domain validity | `mttr_hours > 0`, `fulfillment_hours >= 0`, `total_delivery_hours >= 0`, `cab_lead_time_hours >= 0`, `reassignment_count >= 0` | DROP | NIST 3.4.1 / 3.11.1 |
+| Change control completeness | `nist_800_171_impact_assessed IS NOT NULL` on every change request | DROP | NIST 3.4.2 (configuration change control) |
+| CMDB hygiene | `os_patch_compliant IS NOT NULL`, `mid_discovery_status IS NOT NULL` | DROP | NIST 3.12.3 (continuous monitoring) |
+| Derived flag integrity | `(reassignment_count >= 3) = is_ping_pong_ticket` | WARN | NIST 3.3.1 |
+| Executive summary gate | `total_incidents_90d > 0`, KPI rates bounded 0–100% | FAIL | Pipeline integrity gate |
+
+Verified run (2026-12-09): all expectations **PASSED with 0 violations**, and silver dedup confirmed lossless (`silver_sc_task` 300 rows / 300 distinct keys, `silver_sys_audit` 1,378 / 1,378) — cleaning guarantees in place before any future live ServiceNow data flows in.
 
 ---
 
